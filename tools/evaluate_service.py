@@ -33,6 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import cv_tailor  # noqa: E402
 import job_key  # noqa: E402
 import network  # noqa: E402
 import rank_state  # noqa: E402
@@ -148,6 +149,18 @@ def referral(job_id, hub_url, state=rank_state.STATE):
             "company": entry.get("company"), "title": entry.get("title")}
 
 
+def start_cv(job_id):
+    """Arma el CV en otro hilo (1 a 2 minutos) y lo manda por Telegram."""
+    def work():
+        from daily_digest import HUB_ENV, read_env, send
+        try:
+            cv_tailor.run(job_id)
+        except Exception as exc:
+            send(read_env(HUB_ENV), "❌ No pude armar el CV: %s" % str(exc)[:300], None)
+    threading.Thread(target=work, daemon=True).start()
+    return {"status": "started"}
+
+
 class Handler(BaseHTTPRequestHandler):
     token = None
 
@@ -162,16 +175,18 @@ class Handler(BaseHTTPRequestHandler):
     hub_url = "http://127.0.0.1:8001"
 
     def do_POST(self):
-        if self.path not in ("/evaluate", "/referral"):
+        if self.path not in ("/evaluate", "/referral", "/cv"):
             return self._send(404, {"error": "not found"})
         if not hmac.compare_digest(self.headers.get("X-Token", ""), self.token):
             return self._send(401, {"error": "token"})
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-            arg = body["job_id"] if self.path == "/referral" else body["url"]
+            arg = body["url"] if self.path == "/evaluate" else body["job_id"]
         except (ValueError, KeyError):
-            return self._send(400, {"error": "falta job_id" if self.path == "/referral" else "falta url"})
+            return self._send(400, {"error": "falta url" if self.path == "/evaluate" else "falta job_id"})
         try:
+            if self.path == "/cv":
+                return self._send(200, start_cv(arg))
             self._send(200, referral(arg, self.hub_url) if self.path == "/referral" else evaluate(arg))
         except Exception as exc:
             self.log_error("evaluate fallo: %s", exc)

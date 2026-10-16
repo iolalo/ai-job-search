@@ -46,6 +46,7 @@ SLOTS = {
 }
 SLOTS[0] = [part for n in (1, 2, 3, 4) for part in SLOTS[n]]
 FOLLOWED_MAX = 10
+CV_MIN_SCORE = 60  # boton "CV adaptado" solo para buenos matches
 
 
 def read_env(path):
@@ -134,8 +135,13 @@ def portal_message(name, ranked, scored=True, start=1, contacts_for=None):
             row.append({"text": "✅ Me postulé %d" % i, "callback_data": "ap:%s" % job_id})
         row.append({"text": "🔗 Ver %d" % i, "url": r.get("url")})
         keyboard.append(row)
+        extras = []
         if contacts and job_id:
-            keyboard.append([{"text": "✍️ Pedir referido %d" % i, "callback_data": "rf:%s" % job_id}])
+            extras.append({"text": "✍️ Referido %d" % i, "callback_data": "rf:%s" % job_id})
+        if scored and job_id and (r.get("score") or 0) >= CV_MIN_SCORE and not job_id.startswith("bm:"):
+            extras.append({"text": "📄 CV %d" % i, "callback_data": "cv:%s" % job_id})
+        if extras:
+            keyboard.append(extras)
     return "\n".join(lines), {"inline_keyboard": keyboard}
 
 
