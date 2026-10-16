@@ -8,37 +8,66 @@ Structure answers as: **Situation** (context), **Task** (your responsibility), *
 
 Keep answers to 1-2 minutes. Be specific. End with what you learned or would do differently.
 
-## Ready-Made STAR Examples
+## STAR Candidates (Complete Manually)
 
-<!-- These are populated by /setup from your actual experience. Below are templates showing the format. -->
+<!-- Path A note: the items below are STAR STUBS derived from the CV, not finished examples. Fill in the specific Situation/Task/Action/Result details before using them in an interview. -->
 
-### 1. [PROJECT_NAME] ([SKILL_DEMONSTRATED])
-**S:** [CONTEXT - what was happening, what was the problem]
-**T:** [YOUR RESPONSIBILITY - what you specifically needed to do]
-**A:** [WHAT YOU DID - specific actions, tools, methods]
-**R:** [OUTCOME - measurable results, adoption, impact]
-**Use for:** "[QUESTION_TYPE_1]", "[QUESTION_TYPE_2]"
+### 1. Construcción del ecosistema Power BI end-to-end en Grupo El Pilar (Ownership / Autonomía)
+**Source:** CV - Analista Senior de BI / Power BI Developer, Grupo El Pilar (2025-Presente)
+**What happened:** Se convirtió en propietario end-to-end del ecosistema Power BI corporativo (comercial, logística, financiera, gerencial), incluyendo arquitectura, gobernanza y administración de Power BI Service.
+**Why it matters:** Responde preguntas de ownership, autonomía, iniciativa y "cuéntame de un proyecto que lideraste de punta a punta"
+**S/T/A/R stub:**
+- Situation:
+- Task:
+- Action:
+- Result:
 
-### 2. [PROJECT_NAME] ([SKILL_DEMONSTRATED])
-**S:** [CONTEXT]
-**T:** [YOUR RESPONSIBILITY]
-**A:** [WHAT YOU DID]
-**R:** [OUTCOME]
-**Use for:** "[QUESTION_TYPE_1]", "[QUESTION_TYPE_2]"
+### 2. Implementación de RLS dinámico y gobernanza de accesos (Gobernanza / Detalle técnico)
+**Source:** CV - Grupo El Pilar
+**What happened:** Implementó Row Level Security dinámico para control de acceso por área y jerarquía organizacional, junto con administración de workspaces, roles y licencias.
+**Why it matters:** Responde preguntas técnicas sobre seguridad de datos, gobernanza y decisiones de arquitectura
+**S/T/A/R stub:**
+- Situation:
+- Task:
+- Action:
+- Result:
 
-### 3. [PROJECT_NAME] ([SKILL_DEMONSTRATED])
-**S:** [CONTEXT]
-**T:** [YOUR RESPONSIBILITY]
-**A:** [WHAT YOU DID]
-**R:** [OUTCOME]
-**Use for:** "[QUESTION_TYPE_1]", "[QUESTION_TYPE_2]"
+### 3. Transición autodidacta hacia BI durante la brecha laboral 2019-2021 (Resiliencia / Aprendizaje autónomo)
+**Source:** CV - nota de brecha entre Stanley Black & Decker y TUCSON
+**What happened:** Durante una reestructuración empresarial y las restricciones de COVID-19, se formó de manera autodidacta en BI y análisis de datos, lo que derivó en su transición de carrera hacia Business Intelligence.
+**Why it matters:** Responde "cuéntame de un desafío que superaste", "por qué cambiaste de carrera", o preguntas sobre gaps de empleo
+**S/T/A/R stub:**
+- Situation:
+- Task:
+- Action:
+- Result:
+
+### 4. CI/CD y control de versiones aplicado a Power BI (Mejora de proceso / Referente técnico)
+**Source:** CV - Grupo El Pilar
+**What happened:** Introdujo CI/CD con Git para el desarrollo colaborativo de Power BI, y funcionó como referente técnico y capacitador para usuarios finales de toda la organización.
+**Why it matters:** Responde preguntas sobre mejora de procesos, mentoría informal, o "cómo influenciaste a otros sin autoridad formal"
+**S/T/A/R stub:**
+- Situation:
+- Task:
+- Action:
+- Result:
+
+### 5. Automatización de reporting con n8n y alertas (Eficiencia / Automatización)
+**Source:** CV - Grupo El Pilar
+**What happened:** Automatizó procesos de reporting con n8n y alertas por Telegram, reduciendo trabajo manual.
+**Why it matters:** Responde preguntas sobre eficiencia, automatización o "cuéntame de una mejora que implementaste por iniciativa propia"
+**S/T/A/R stub:**
+- Situation:
+- Task:
+- Action:
+- Result:
 
 <!-- Add more STAR examples as needed. Aim for 4-6 covering different competencies. -->
 
 ## Common Tough Questions
 
-### "Why did you leave [previous company]?"
-> [PREPARE YOUR ANSWER - be honest, forward-looking, no negativity about former employer]
+### "Why are you looking to leave Grupo El Pilar?" / "Why did you leave [previous company]?"
+> Context: Alejandro is currently employed (Analista Senior de BI, Marzo 2025-Presente), so this is a proactive search, not an exit. Frame around growth ceiling and next-step ambition (BI Lead track, more advanced stack), never negativity about the employer. [Complete with specific detail before using in an interview.]
 
 ### "You don't have [specific skill/experience]."
 > [PREPARE YOUR ANSWER - acknowledge the gap, bridge to adjacent experience, show willingness to learn]

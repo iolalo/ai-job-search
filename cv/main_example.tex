@@ -1,8 +1,7 @@
-%% Example CV - [YOUR_NAME]
+%% Example CV - Alejandro Perez
 %% Comprehensive overview of all competencies, experience, and achievements.
 %% Use as a master reference when tailoring role-specific CVs.
 %%
-%% SETUP: Run /setup to populate this with your actual information.
 %% Compile with: lualatex main_example.tex
 %% (pdflatex often fails on modern MiKTeX with fontawesome5 font-expansion errors.)
 
@@ -24,18 +23,18 @@
     linkcolor=blue,
     filecolor=magenta,
     urlcolor=blue,
-    pdftitle={[YOUR_NAME] - CV},
+    pdftitle={Alejandro Perez - CV},
     pdfpagemode=FullScreen,
 }
 \usepackage[scale=0.80]{geometry}
 \usepackage{import}
 
 % personal data
-\name{[First]}{[Last]}
-\address{[Your Address, City, Country]}{}{}
-\phone[mobile]{[+XX XXXXXXXXXX]}
-\email{[your.email@example.com]}
-\extrainfo{\href{[https://linkedin.com/in/your-profile]}{LinkedIn}, \href{[https://github.com/your-username]}{GitHub}}
+\name{Alejandro}{Perez}
+\address{Buenos Aires, Argentina}{}{}
+\phone[mobile]{+54 9 11 3010-4229}
+\email{r.alejandroperez@outlook.com}
+\extrainfo{\href{https://linkedin.com/in/alejandroperez-data}{LinkedIn}, \href{https://mavenshowcase.com/profile/a88163f0-a0f1-704f-0348-edc1e33d6ed0}{Portfolio}}
 
 \begin{document}
 
@@ -46,7 +45,7 @@
 % ============================================================
 
 \vspace{6pt}
-\small{[Write a 3-5 line profile statement tailored to the role you're applying for. Focus on what makes you uniquely qualified. Example: "Data scientist with a PhD in [field] and X years of industry experience. Combines deep domain expertise in [domain] with strong applied machine learning and Python development skills. Experienced in developing end-to-end ML pipelines, from data ingestion to stakeholder-facing dashboards."]}
+\small{Senior BI Analyst y Power BI Developer con más de 3 años de experiencia end-to-end en arquitectura de modelos semánticos, DAX avanzado y gobernanza en Power BI Service. Propietario del ecosistema Power BI en entornos productivos: transformo datos complejos en soluciones de BI escalables, optimizadas y orientadas a la toma de decisiones de negocio. Referente técnico interno, con experiencia en CI/CD aplicado a Power BI y control de versiones con Git.}
 
 % ============================================================
 %     CORE COMPETENCIES
@@ -56,15 +55,15 @@
 \vspace{1pt}
 \begin{itemize}
 
-\item \textbf{[Skill Category 1]}: [Specific skills, frameworks, tools. Be concrete.]
+\item \textbf{Power BI \& DAX}: Power BI Desktop \& Service, DAX avanzado (MTD, YTD, YoY, KPIs), Power Query (M)
 
-\item \textbf{[Skill Category 2]}: [Specific skills, frameworks, tools.]
+\item \textbf{Modelado de datos}: Star Schema, modelado semántico, RLS dinámico, Tabular Editor, BRAVO (VertiPaq)
 
-\item \textbf{[Skill Category 3]}: [Specific skills, frameworks, tools.]
+\item \textbf{Gobernanza \& CI/CD}: Administración de workspaces, control de accesos, CI/CD aplicado a Power BI, Git
 
-\item \textbf{[Skill Category 4]}: [Domain expertise, methods, approaches.]
+\item \textbf{Integración de datos}: BigQuery, Excel, Google Sheets, APIs REST, ETL
 
-\item \textbf{[Skill Category 5]}: [Tools, platforms, software.]
+\item \textbf{Herramientas complementarias}: Figma (UX/UI de dashboards), n8n (automatización), storytelling con datos
 
 \end{itemize}
 
@@ -77,31 +76,46 @@
 \begin{itemize}
 
 % --- Most Recent Role ---
-\item{\cventry{[YYYY--Present]}{[Job Title]}{[Company]}{[City, Country]}{}{\vspace{1pt}
+\item{\cventry{2025--Presente}{Analista Senior de Business Intelligence / Power BI Developer}{Grupo El Pilar}{Pilar, Buenos Aires, Argentina}{}{\vspace{1pt}
 \begin{itemize}
-    \item [Achievement or responsibility 1 - be specific, use numbers where possible]
-    \item [Achievement or responsibility 2]
-    \item [Achievement or responsibility 3]
-    \item [Achievement or responsibility 4]
+    \item Propietario del ecosistema Power BI corporativo con gestión end-to-end para las áreas comercial, logística, financiera y gerencial
+    \item Arquitectura de modelos semánticos con Star Schema y optimización de performance mediante Tabular Editor y BRAVO (VertiPaq)
+    \item Desarrollo de DAX avanzado: medidas MTD, YTD, YoY, KPIs comparativos y funciones time-intelligence
+    \item Implementación de Row Level Security (RLS) dinámico y administración de Power BI Service (workspaces, roles, gateways, licencias)
+    \item CI/CD aplicado a Power BI con control de versiones mediante Git; integración de datos desde Excel, Google Sheets, BigQuery y APIs
+    \item Diseño UX de dashboards en Figma y automatización de procesos de reporting con n8n
 \end{itemize}}}
 
 \vspace{3pt}
 
 % --- Previous Role ---
-\item{\cventry{[YYYY--YYYY]}{[Job Title]}{[Company]}{[City, Country]}{}{\vspace{1pt}
+\item{\cventry{2023--2025}{Asistente Gerencial / Analista Comercial}{Grupo El Pilar}{Tortuguitas, Buenos Aires, Argentina}{}{\vspace{1pt}
 \begin{itemize}
-    \item [Achievement or responsibility 1]
-    \item [Achievement or responsibility 2]
-    \item [Achievement or responsibility 3]
+    \item Desarrollo y mantenimiento de reportes de ventas en Power BI; monitoreo de KPIs y performance comercial
+    \item Implementación inicial de Power BI y automatización de procesos manuales de reporting
+    \item Gestión de inventarios y elaboración de informes analíticos para toma de decisiones gerenciales
 \end{itemize}}}
 
 \vspace{3pt}
 
-% --- Earlier Role ---
-\item{\cventry{[YYYY--YYYY]}{[Job Title]}{[Company]}{[City, Country]}{}{\vspace{1pt}
+% --- Earlier Roles ---
+\item{\cventry{2023}{Analista de Datos}{Panadería Bellaria}{Palermo, Buenos Aires, Argentina}{}{\vspace{1pt}
 \begin{itemize}
-    \item [Achievement or responsibility 1]
-    \item [Achievement or responsibility 2]
+    \item Análisis de ventas y desperdicios diarios; dashboards para plataformas de delivery (Rappi, PedidosYa)
+\end{itemize}}}
+
+\vspace{3pt}
+
+\item{\cventry{2021--2023}{Coordinador de Logística Inversa}{TUCSON}{Talar de Pacheco, Buenos Aires, Argentina}{}{\vspace{1pt}
+\begin{itemize}
+    \item Planificación de rutas, seguimiento satelital y desarrollo de KPIs logísticos del área
+\end{itemize}}}
+
+\vspace{3pt}
+
+\item{\cventry{2013--2019}{Analista Administrativo y de Atención al Cliente}{Stanley Black \& Decker}{General Pacheco, Buenos Aires, Argentina}{}{\vspace{1pt}
+\begin{itemize}
+    \item Gestión de stock, tráfico, facturación, órdenes de compra y atención al cliente en entornos de distribución
 \end{itemize}}}
 
 \end{itemize}
@@ -114,14 +128,14 @@
 \vspace{1pt}
 \begin{itemize}
 
-\item{\cventry{[YYYY--YYYY]}{[Degree] in [Field]}{[Institution]}{[City, Country]}{}{\vspace{1pt}
-Thesis: ``[Thesis Title].'' [Brief description of research focus.]
+\item{\cventry{2008--2011}{Bachiller con Orientación en Ciencias Sociales}{C.E.N.S. Nº 452 ``Prof. Delfor Candia Marc''}{San Miguel, BA}{}{\vspace{1pt}
+Especialización en Política y Administración Institucional. Graduado (25 de febrero de 2011).
 }}
 
 \vspace{3pt}
 
-\item{\cventry{[YYYY--YYYY]}{[Degree] in [Field]}{[Institution]}{[City, Country]}{}{\vspace{1pt}
-[Brief description or key topics.]
+\item{\cventry{2023--2024}{Cursos: Fundamentos de Power BI; Data Analytics \& Visualization}{Educación IT}{Online}{}{\vspace{1pt}
+Formación complementaria autodidacta en Linux, Docker/Portainer, Obsidian y Notion.
 }}
 
 \end{itemize}
@@ -133,27 +147,7 @@ Thesis: ``[Thesis Title].'' [Brief description of research focus.]
 \section{Languages}
 \vspace{1pt}
 \begin{itemize}
-\item [Language 1] (native), [Language 2] (fluent), [Language 3] (intermediate).
-\end{itemize}
-
-% ============================================================
-%     PUBLICATIONS (optional)
-% ============================================================
-
-\section{Publications}
-\vspace{1pt}
-\begin{itemize}
-\item [Author(s)] ([Year]). [Title]. [Journal/Conference]. \href{[DOI_URL]}{DOI link}
-\end{itemize}
-
-% ============================================================
-%     HONORS AND AWARDS (optional)
-% ============================================================
-
-\section{Honors and Awards}
-\vspace{1pt}
-\begin{itemize}
-\item{\textbf{[Award Name]} -- [Event/Organization] ([Year]).}
+\item Español (nativo), Inglés (básico).
 \end{itemize}
 
 % ============================================================

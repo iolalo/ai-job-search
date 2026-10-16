@@ -37,11 +37,14 @@ If the posting specifies a city, add `--city "<City>"` to narrow results. Parse 
 
 Present the evaluation to the user with:
 
-1. **Skills match** - which required/preferred skills match vs. gaps
-2. **Experience match** - how work history maps to the role
-3. **Behavioral/culture match** - how behavioral profile fits the role/company culture
-4. **Salary benchmark** - salary index for the company (if available)
-5. **Overall fit score** and recommendation (strong fit / moderate fit / weak fit)
+1. **Skills match** - which required/preferred skills match vs. gaps, with the evidence tier behind each match
+2. **Experience match** - how work history and seniority map to the role
+3. **Sector match** - whether the company's industry is one the candidate has worked in
+4. **Behavioral/culture match** - how behavioral profile fits the role/company culture
+5. **Practical fit** - modality and salary as stated, plus anything the posting does not state
+6. **Salary benchmark** - salary index for the company (if available)
+7. **Network signal** - run `python tools/network_signal.py "<Company Name>"` and report contacts at the company and earlier applications (see `04-job-evaluation.md` → "Network Signal"); if there is a contact, recommend writing to them before applying
+8. **Overall fit score** and recommendation (strong fit / moderate fit / weak fit)
 
 After presenting the evaluation, ask the user:
 > "Should I proceed with drafting the CV and cover letter for this role?"

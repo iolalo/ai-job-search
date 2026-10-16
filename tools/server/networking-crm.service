@@ -1,0 +1,16 @@
+[Unit]
+Description=Networking CRM sync (LinkedIn export -> Notion)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/opt/networking-crm/.env
+ExecStart=/usr/bin/python3 /opt/networking-crm/networking_crm_service.py
+Restart=on-failure
+RestartSec=5
+User=root
+WorkingDirectory=/opt/networking-crm
+
+[Install]
+WantedBy=multi-user.target
