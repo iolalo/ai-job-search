@@ -101,18 +101,20 @@ def posting_block(key, detail):
     return '<aviso key="%s">\n%s\n\n%s\n</aviso>' % (key, head, body)
 
 
-def run_codex(prompt, workdir):
-    schema = workdir / "schema.json"
+def run_codex(prompt, workdir, schema=None):
+    """Corre codex exec con salida forzada por JSON Schema (por defecto, el del ranking)."""
+    schema_file = workdir / "schema.json"
     out = workdir / "out.json"
-    schema.write_text(json.dumps(SCHEMA), encoding="utf-8")
+    schema_file.write_text(json.dumps(schema or SCHEMA), encoding="utf-8")
     proc = subprocess.run(
         ["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-C", str(workdir),
-         "--output-schema", str(schema), "-o", str(out), "-"],
+         "--output-schema", str(schema_file), "-o", str(out), "-"],
         input=prompt, capture_output=True, text=True, encoding="utf-8", timeout=900,
     )
     if proc.returncode != 0 or not out.exists():
         raise RuntimeError("codex exec fallo (%d): %s" % (proc.returncode, (proc.stderr or proc.stdout)[-500:]))
-    return json.loads(out.read_text(encoding="utf-8"))["results"]
+    result = json.loads(out.read_text(encoding="utf-8"))
+    return result if schema else result["results"]
 
 
 def rank_keys(keys, state, batch=5, pause=3, dry_run=False):

@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import followed  # noqa: E402
+import network  # noqa: E402
 import rank_state  # noqa: E402
 from daily_scrape import linkedin_id, portal_of  # noqa: E402
 
@@ -65,7 +66,8 @@ def sections(report, min_score, following, followed_min_score):
     return mine, {p: [r for r in good if portal_of(r.get("url")) == p] for p in PORTAL_NAMES}
 
 
-def build_messages(report, slot, per_slot, min_score, listed=(), following=frozenset(), followed_min_score=30):
+def build_messages(report, slot, per_slot, min_score, listed=(), following=frozenset(), followed_min_score=30,
+                   contacts_for=None):
     """Mensajes de una tanda: [(texto, teclado)]. Una tanda sin avisos no manda
     nada, salvo la primera de un dia sin ningun aviso, que lo avisa."""
     if report.get("error"):
@@ -77,7 +79,7 @@ def build_messages(report, slot, per_slot, min_score, listed=(), following=froze
     for part in SLOTS[slot]:
         if part[0] == "followed":
             if mine:
-                messages.append(portal_message("⭐ empresas que seguís", mine[:FOLLOWED_MAX]))
+                messages.append(portal_message("⭐ empresas que seguís", mine[:FOLLOWED_MAX], contacts_for=contacts_for))
         elif part[0] == "bumeran":
             if listed:
                 messages.append(portal_message("Bumeran", listed, scored=False))
@@ -85,7 +87,8 @@ def build_messages(report, slot, per_slot, min_score, listed=(), following=froze
             portal, block = part
             chunk = by_portal[portal][block * per_slot:(block + 1) * per_slot]
             if chunk:
-                messages.append(portal_message(PORTAL_NAMES[portal], chunk, start=block * per_slot + 1))
+                messages.append(portal_message(PORTAL_NAMES[portal], chunk, start=block * per_slot + 1,
+                                                contacts_for=contacts_for))
     nothing_today = not mine and not listed and not any(v[:2 * per_slot] for v in by_portal.values())
     if not messages and nothing_today and slot in (0, 1):
         return [("🗞 Resumen diario: hoy no hay avisos nuevos que valgan la pena (%d descartados por ubicación/idioma)."
@@ -96,7 +99,9 @@ def build_messages(report, slot, per_slot, min_score, listed=(), following=froze
     return messages
 
 
-def portal_message(name, ranked, scored=True, start=1):
+def portal_message(name, ranked, scored=True, start=1, contacts_for=None):
+    """contacts_for(empresa) -> contactos en esa empresa (para "Conocés a..." y
+    el boton de pedir referido)."""
     end = start + len(ranked) - 1
     count = "%d a %d" % (start, end) if start > 1 else str(len(ranked))
     lines = ["🗞 <b>Avisos nuevos de hoy · %s</b> (%s)" % (name, count), ""]
@@ -119,6 +124,9 @@ def portal_message(name, ranked, scored=True, start=1):
             lines.append("  + %s" % esc(r["strengths"][0]))
         if r.get("gaps"):
             lines.append("  − %s" % esc(r["gaps"][0]))
+        contacts = contacts_for(r.get("company")) if (contacts_for and scored) else []
+        if contacts:
+            lines.append("  👥 Conocés a %s" % esc(network.summary(contacts)))
         lines.append("")
         row = []
         job_id = linkedin_id(r.get("url"))
@@ -126,6 +134,8 @@ def portal_message(name, ranked, scored=True, start=1):
             row.append({"text": "✅ Me postulé %d" % i, "callback_data": "ap:%s" % job_id})
         row.append({"text": "🔗 Ver %d" % i, "url": r.get("url")})
         keyboard.append(row)
+        if contacts and job_id:
+            keyboard.append([{"text": "✍️ Pedir referido %d" % i, "callback_data": "rf:%s" % job_id}])
     return "\n".join(lines), {"inline_keyboard": keyboard}
 
 
@@ -171,8 +181,10 @@ def main():
                          key=lambda k: int(linkedin_id(seen[k]["url"])[3:]), reverse=True)[: args.top] if wants_bumeran else []
     listed = [seen[k] for k in listed_keys]
     following = followed.followed_keys(args.hub_url) if not report.get("error") else set()
+    cache = {}
+    contacts_for = (lambda company: network.contacts_at(company, args.hub_url, cache)) if not report.get("error") else None
     messages = build_messages(report, args.slot, args.per_slot, args.min_score, listed, following,
-                              args.followed_min_score)
+                              args.followed_min_score, contacts_for)
     if args.print:
         for text, markup in messages:
             print(text)
