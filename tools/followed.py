@@ -24,15 +24,19 @@ def company_key(name):
     return re.sub(r"\s+", " ", s).strip()
 
 
-def followed_keys(hub_url):
-    """Set de company_key de las empresas que sigo, o set() si el Hub no
-    responde (sin la lista se pierde la marca, no se frena la corrida)."""
+def followed_companies(hub_url):
+    """Empresas que sigo (con su id de LinkedIn si ya se resolvio), o [] si el
+    Hub no responde (sin la lista se pierde la marca, no se frena la corrida)."""
     try:
         with urllib.request.urlopen("%s/api/followed-companies" % hub_url.rstrip("/"), timeout=15) as resp:
-            return {c["company_key"] for c in json.loads(resp.read().decode())}
+            return json.loads(resp.read().decode())
     except Exception as exc:
         print("empresas seguidas no disponibles: %s" % exc, file=sys.stderr)
-        return set()
+        return []
+
+
+def followed_keys(hub_url):
+    return {c["company_key"] for c in followed_companies(hub_url)}
 
 
 def is_followed(company, keys):

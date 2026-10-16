@@ -2,7 +2,8 @@
 """Scrape diario sin modelo: la parte mecanica de /scrape para correr por cron.
 
 Busca en LinkedIn (CLI linkedin-search), Computrabajo (tools/computrabajo.py)
-y Bumeran (tools/bumeran.py, solo titulos: queda "listed", no se rankea)
+y Bumeran (tools/bumeran.py, solo titulos: queda "listed", no se rankea); lunes y
+jueves ademas lee la pagina de avisos de cada empresa que sigo (tools/company_jobs.py)
 con las queries de tools/daily_scrape.json, una a la vez con pausa; descarta lo que ya esta en
 seen_jobs.json o en las postulaciones del Personal Hub, clasifica por titulo
 y guarda todo en seen_jobs.json con el mismo esquema que /scrape:
@@ -29,6 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import bumeran  # noqa: E402
+import company_jobs  # noqa: E402
 import computrabajo  # noqa: E402
 import followed  # noqa: E402
 import job_key  # noqa: E402
@@ -107,11 +109,24 @@ def search_linkedin(query, cfg):
     return results
 
 
-def search_followed_sweep(query, cfg):
-    """Busqueda amplia ("datos", "analytics"...) que solo sirve para encontrar
-    avisos en empresas que sigo: el resto se descarta en main()."""
-    sweep = cfg["followed_sweep"]
-    return search_linkedin(dict(query, jobage_days=sweep["jobage_days"], pages=sweep["pages"]), cfg)
+def search_followed_pages(companies, cfg, ingest_url):
+    """Todos los avisos recientes publicados por las empresas que sigo, leidos
+    de su pagina en LinkedIn (tools/company_jobs.py). Antes resuelve el id de
+    las empresas nuevas (pocas por corrida) y lo guarda en el Hub."""
+    fp = cfg["followed_pages"]
+    from daily_digest import HUB_ENV, read_env
+    token = read_env(HUB_ENV)["INGEST_TOKEN"]
+    target = ingest_url.rstrip("/") + "/ingest/followed-companies/ids"
+    rows = company_jobs.resolve(companies, limit=fp["resolve_per_run"],
+                                on_batch=lambda chunk: company_jobs.push_ids(chunk, target, token))
+    if rows:
+        known = {r["company_key"]: r["linkedin_company_id"] for r in rows}
+        for c in companies:
+            c["linkedin_company_id"] = known.get(c["company_key"], c.get("linkedin_company_id"))
+    ids = [c["linkedin_company_id"] for c in companies if c.get("linkedin_company_id")]
+    jobs, _ = company_jobs.scan(ids, days=fp["jobage_days"], batch=fp["batch"], max_pages=fp["max_pages"],
+                                location=fp["location"], pause=cfg["pause_seconds"])
+    return jobs
 
 
 def search_computrabajo(query, cfg):
@@ -144,7 +159,9 @@ def main():
     ap.add_argument("--hub-url", default="http://127.0.0.1:8001")
     ap.add_argument("--config", type=Path, default=CONFIG)
     ap.add_argument("--state", type=Path, default=rank_state.STATE)
+    ap.add_argument("--ingest-url", default="http://127.0.0.1:8002", help="entrada por red del Hub (con token)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--followed-pages", action="store_true", help="leer las paginas de las empresas que sigo hoy, sea o no dia de escaneo")
     args = ap.parse_args()
 
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
@@ -162,19 +179,21 @@ def main():
     searches += [("computrabajo", q, search_computrabajo) for q in cfg.get("computrabajo", {}).get("queries", [])]
     if cfg.get("bumeran", {}).get("enabled"):
         searches.append(("bumeran", None, search_bumeran))
-    following = followed.followed_keys(args.hub_url)
-    if following:
-        searches += [("linkedin-sweep", q, search_followed_sweep) for q in cfg.get("followed_sweep", {}).get("queries", [])]
+    companies = followed.followed_companies(args.hub_url)
+    following = {c["company_key"] for c in companies}
+    fp = cfg.get("followed_pages", {})
+    if companies and (args.followed_pages or date.today().weekday() in fp.get("weekdays", [])):
+        searches.append(("linkedin-followed", None, lambda _q, _cfg: search_followed_pages(companies, cfg, args.ingest_url)))
     pool, errors = {}, []
     for i, (portal, query, fn) in enumerate(searches):
         if i:
             time.sleep(cfg["pause_seconds"])
         try:
             for r in fn(query, cfg):
-                r["followed"] = followed.is_followed(r.get("company"), following)
-                if portal == "linkedin-sweep" and not r["followed"]:
-                    continue
-                r["portal"] = "linkedin-search" if portal == "linkedin-sweep" else portal
+                # lo que viene de la pagina de la empresa es de una que sigo, aunque LinkedIn
+                # escriba el nombre distinto que en el export
+                r["followed"] = portal == "linkedin-followed" or followed.is_followed(r.get("company"), following)
+                r["portal"] = "linkedin-search" if portal == "linkedin-followed" else portal
                 pool.setdefault(linkedin_id(r["url"]) or r["url"], r)
         except Exception as exc:
             errors.append({"portal": portal, "query": query, "error": str(exc)})
