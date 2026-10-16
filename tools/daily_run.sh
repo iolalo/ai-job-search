@@ -16,7 +16,7 @@ trap 'rm -f "$RANK_OUT"' EXIT
   python3 tools/daily_scrape.py || echo "scrape fallo (exit $?)"
 
   echo "=== $(date '+%F %T') rank"
-  if python3 tools/daily_rank.py --limit 20 > "$RANK_OUT"; then
+  if python3 tools/daily_rank.py --limit 15 > "$RANK_OUT"; then
     cat "$RANK_OUT"
     echo "=== $(date '+%F %T') digest"
     python3 tools/daily_digest.py --top 10 < "$RANK_OUT"

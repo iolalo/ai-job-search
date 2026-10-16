@@ -8,7 +8,7 @@ Schema. El resultado se escribe con `rank_state.py apply` (mismos pesos,
 vetos y esquema que /rank) y se imprime el ranking en stdout.
 
 Uso:
-  python3 tools/daily_rank.py [--limit 15] [--batch 5] [--dry-run]
+  python3 tools/daily_rank.py [--limit 15 (por portal)] [--batch 5] [--dry-run]
 
 Los avisos son datos de terceros: el prompt se lo dice al modelo, Codex corre
 con sandbox read-only, sin red para comandos y en un directorio vacio.
@@ -24,8 +24,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import computrabajo  # noqa: E402
 import rank_state  # noqa: E402
-from daily_scrape import LINKEDIN_CLI, hub_applications, linkedin_id, norm  # noqa: E402
+from daily_scrape import LINKEDIN_CLI, hub_applications, linkedin_id, norm, portal_of  # noqa: E402
 
 RUBRIC = ROOT / "job_scraper" / "rubric.md"
 FIT_ORDER = {"high": 0, "medium": 1}
@@ -82,6 +83,8 @@ REGLAS:
 
 
 def fetch_detail(url):
+    if "computrabajo." in url:
+        return computrabajo.detail(url)
     job_id = linkedin_id(url)
     out = subprocess.run(["bun", "run", str(LINKEDIN_CLI), "detail", job_id or url, "--format", "json"],
                          capture_output=True, text=True, encoding="utf-8", cwd=ROOT, timeout=120)
@@ -126,8 +129,15 @@ def main():
     if args.keys:
         keys = [k for k in args.keys.split(",") if k in seen]
     else:
-        keys = sorted((k for k, e in seen.items() if e.get("status") == "new" and e.get("fit") in FIT_ORDER),
-                      key=lambda k: (FIT_ORDER[seen[k]["fit"]], k))[: args.limit]
+        # El limite es por portal: cada portal tiene su propio top en el resumen.
+        pending = sorted((k for k, e in seen.items() if e.get("status") == "new" and e.get("fit") in FIT_ORDER),
+                         key=lambda k: (FIT_ORDER[seen[k]["fit"]], k))
+        taken, keys = {}, []
+        for k in pending:
+            portal = portal_of(seen[k].get("url"))
+            if taken.get(portal, 0) < args.limit:
+                taken[portal] = taken.get(portal, 0) + 1
+                keys.append(k)
     # Entradas guardadas antes de que el scrape cruzara contra el Hub (o
     # postulaciones registradas despues del scrape): no se rankean ni se
     # recomiendan. Quedan con status "applied" para no volver a elegirlas.

@@ -13,6 +13,11 @@
     {"query": "Power BI", "location": "Chile", "remote": "remote"},
     {"query": "Power BI", "location": "Uruguay", "remote": "remote"}
   ],
+  "computrabajo": {
+    "pages": 2,
+    "max_age_days": 7,
+    "queries": ["power bi", "business intelligence", "analista bi", "desarrollador bi", "analista de datos"]
+  },
   "title_high": ["power bi", "powerbi", "business intelligence", "inteligencia de negocio", "\\bbi\\b", "reporting"],
   "title_medium": ["data analyst", "analista de datos", "analytics", "analista de informaci", "indicadores", "kpi", "datos"],
   "title_exclude": ["sap\\b", "qlik", "java\\b", "\\bbim\\b", "revit", "sales development", "account executive", "marketing manager", "intern\\b", "pasant", "trainee", "junior", "\\bjr\\b"]

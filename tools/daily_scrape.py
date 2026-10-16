@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Scrape diario sin modelo: la parte mecanica de /scrape para correr por cron.
 
-Busca en LinkedIn con las queries de tools/daily_scrape.json (CLI
-linkedin-search, una query a la vez con pausa), descarta lo que ya esta en
+Busca en LinkedIn (CLI linkedin-search) y en Computrabajo (tools/computrabajo.py)
+con las queries de tools/daily_scrape.json, una a la vez con pausa; descarta lo que ya esta en
 seen_jobs.json o en las postulaciones del Personal Hub, clasifica por titulo
 y guarda todo en seen_jobs.json con el mismo esquema que /scrape:
   high/medium -> status "new" (lo toma el ranking), low -> "skipped".
@@ -21,12 +21,13 @@ import subprocess
 import sys
 import time
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import computrabajo  # noqa: E402
 import job_key  # noqa: E402
 import rank_state  # noqa: E402
 
@@ -35,8 +36,18 @@ LINKEDIN_CLI = ROOT / ".agents" / "skills" / "linkedin-search" / "cli" / "src" /
 
 
 def linkedin_id(url):
+    """Id estable del aviso: el numerico de LinkedIn o el hex de Computrabajo
+    (con prefijo, para que no choquen entre portales)."""
     m = re.search(r"currentJobId=(\d{6,})", url or "") or re.search(r"/jobs/view/(?:[^/?#]*-)?(\d{6,})", url or "")
-    return m.group(1) if m else None
+    if m:
+        return m.group(1)
+    ct = computrabajo.offer_id(url) if "computrabajo." in (url or "") else None
+    return "ct:" + ct if ct else None
+
+
+def portal_of(url):
+    """Portal por el dominio del aviso (para agrupar el ranking y el resumen)."""
+    return "computrabajo" if "computrabajo." in (url or "") else "linkedin"
 
 
 def norm(text):
@@ -77,6 +88,15 @@ def search_linkedin(query, cfg):
     return json.loads(out.stdout).get("results", [])
 
 
+def search_computrabajo(query, cfg):
+    """El listado no se puede filtrar por fecha (robots bloquea pubdate=):
+    se descarta aca lo mas viejo que max_age_days."""
+    ct = cfg["computrabajo"]
+    oldest = (date.today() - timedelta(days=ct["max_age_days"])).isoformat()
+    return [r for r in computrabajo.search(query, ct["pages"], cfg["pause_seconds"])
+            if not r.get("date") or r["date"] >= oldest]
+
+
 def classify(title, cfg):
     t = (title or "").lower()
     if any(re.search(p, t) for p in cfg["title_exclude"]):
@@ -107,21 +127,24 @@ def main():
     seen_ids = {linkedin_id(u) for u in seen_urls} - {None}
     seen_pairs = {(norm(e.get("company")), norm(e.get("title"))) for e in seen.values()}
 
+    searches = [("linkedin-search", q, search_linkedin) for q in cfg["linkedin"]]
+    searches += [("computrabajo", q, search_computrabajo) for q in cfg.get("computrabajo", {}).get("queries", [])]
     pool, errors = {}, []
-    for i, query in enumerate(cfg["linkedin"]):
+    for i, (portal, query, fn) in enumerate(searches):
         if i:
             time.sleep(cfg["pause_seconds"])
         try:
-            for r in search_linkedin(query, cfg):
-                pool.setdefault(r.get("id") or r["url"], r)
+            for r in fn(query, cfg):
+                r["portal"] = portal
+                pool.setdefault(linkedin_id(r["url"]) or r["url"], r)
         except Exception as exc:
-            errors.append({"query": query, "error": str(exc)})
+            errors.append({"portal": portal, "query": query, "error": str(exc)})
 
     today = date.today().isoformat()
     summary = {"found": len(pool), "new": [], "skipped_low": 0, "already_seen": 0, "already_applied": 0,
                "errors": errors}
     for r in pool.values():
-        job_id = r.get("id") or linkedin_id(r.get("url"))
+        job_id = linkedin_id(r.get("url")) or r.get("id")
         pair = (norm(r.get("company")), norm(r.get("title")))
         if job_id in applied_ids or pair in applied_pairs:
             summary["already_applied"] += 1
@@ -135,13 +158,14 @@ def main():
             "title": r.get("title"), "company": r.get("company"), "url": r["url"], "location": r.get("location"),
             "first_seen": today, "posted_date": (r.get("date") or "")[:10] or None, "deadline": None,
             "fit": fit, "status": "new" if fit != "low" else "skipped",
-            "portal": "linkedin-search", "source": "cli",
+            "portal": r["portal"], "source": "cli",
         }
         seen_pairs.add(pair)
         if fit == "low":
             summary["skipped_low"] += 1
         else:
-            summary["new"].append({"key": key, "fit": fit, "title": r.get("title"), "company": r.get("company")})
+            summary["new"].append({"key": key, "fit": fit, "portal": r["portal"], "title": r.get("title"),
+                                   "company": r.get("company")})
 
     if not args.dry_run:
         doc["seen"] = seen
