@@ -1,0 +1,19 @@
+{
+  "jobage_days": 3,
+  "per_query_limit": 20,
+  "pause_seconds": 3,
+  "linkedin": [
+    {"query": "Power BI", "location": "Buenos Aires, Argentina"},
+    {"query": "Power BI", "location": "Argentina", "remote": "remote"},
+    {"query": "Power BI Developer", "location": "Argentina"},
+    {"query": "Business Intelligence", "location": "Buenos Aires, Argentina"},
+    {"query": "Analista BI", "location": "Buenos Aires, Argentina"},
+    {"query": "BI Lead", "location": "Argentina"},
+    {"query": "Data Analyst Power BI", "location": "Argentina"},
+    {"query": "Power BI", "location": "Chile", "remote": "remote"},
+    {"query": "Power BI", "location": "Uruguay", "remote": "remote"}
+  ],
+  "title_high": ["power bi", "powerbi", "business intelligence", "inteligencia de negocio", "\\bbi\\b", "reporting"],
+  "title_medium": ["data analyst", "analista de datos", "analytics", "analista de informaci", "indicadores", "kpi", "datos"],
+  "title_exclude": ["sap\\b", "qlik", "java\\b", "\\bbim\\b", "revit", "sales development", "account executive", "marketing manager", "intern\\b", "pasant", "trainee", "junior", "\\bjr\\b"]
+}

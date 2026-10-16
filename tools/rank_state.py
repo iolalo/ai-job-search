@@ -237,9 +237,21 @@ def cmd_sweep(args) -> int:
     return 0
 
 
-def overall_score(scores: dict) -> int:
+def load_weights(state_dir: Path) -> dict:
+    """Pesos del perfil: `weights.json` junto al state file si existe (un
+    fork con otras dimensiones, p. ej. sector/practical), si no WEIGHTS."""
+    path = state_dir / "weights.json"
+    if not path.exists():
+        return WEIGHTS
+    weights = json.loads(path.read_text(encoding="utf-8"))
+    if abs(sum(weights.values()) - 1.0) > 0.001:
+        raise ValueError(f"{path}: weights must sum to 1.0")
+    return weights
+
+
+def overall_score(scores: dict, weights: dict = WEIGHTS) -> int:
     total = 0.0
-    for dim, weight in WEIGHTS.items():
+    for dim, weight in weights.items():
         value = scores.get(dim)
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(f"missing or non-numeric score '{dim}'")
@@ -268,6 +280,7 @@ def cmd_apply(args) -> int:
     if not isinstance(results, list):
         sys.exit("results file must be a JSON array of scoring objects")
 
+    weights = load_weights(args.state.parent)
     rows, expired, errors = [], [], []
     for result in results:
         key = result.get("key")
@@ -284,7 +297,7 @@ def cmd_apply(args) -> int:
             continue
 
         try:
-            score = overall_score(result.get("scores") or {})
+            score = overall_score(result.get("scores") or {}, weights)
         except ValueError as exc:
             errors.append({"key": key, "error": str(exc)})
             continue
