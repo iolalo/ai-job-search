@@ -1,18 +1,27 @@
 #!/usr/bin/env python3
 """Manda por Telegram el resumen del ranking diario (salida de daily_rank.py).
 
-Un mensaje por portal con su top N, cada aviso con un boton "Me postulé"
-(callback "ap:<id>", lo atiende el bot del Personal Hub y registra la
-postulacion) y un boton para abrir el aviso:
+Se manda en cuatro tandas a lo largo de la manana (cron; --slot):
+  1 (10:00)  ⭐ empresas que sigo + LinkedIn 1 a 5
+  2 (11:00)  Computrabajo 1 a 5
+  3 (12:00)  LinkedIn 6 a 10
+  4 (13:00)  Computrabajo 6 a 10 + Bumeran
+--slot 0 manda todo junto. Las tandas 2 a 4 leen el ranking que guardo la
+corrida de las 10:00 (--report).
+
+Cada aviso trae un boton "Me postulé" (callback "ap:<id>", lo atiende el bot
+del Personal Hub y registra la postulacion) y otro para abrir el aviso:
 - LinkedIn y Computrabajo: rankeados hoy (sin vetos, score >= minimo).
-- Bumeran: sin puntaje (solo hay titulo); los N mas nuevos en estado "listed"
+- ⭐: empresas que sigo en LinkedIn, con umbral mas bajo (no se repiten en su portal).
+- Bumeran: sin puntaje (solo hay titulo); los mas nuevos en estado "listed"
   de seen_jobs.json, que pasan a "sent" al mandarse.
 
 El token y el chat id se leen del .env del Personal Hub, el mismo que usa el
 bot: no se duplican secretos.
 
 Uso:
-  python3 tools/daily_rank.py | python3 tools/daily_digest.py [--top 5] [--min-score 45]
+  python3 tools/daily_rank.py | python3 tools/daily_digest.py [--slot 0] [--per-slot 5] [--min-score 45]
+  python3 tools/daily_digest.py --slot 2 --report /var/lib/job-search/rank-AAAA-MM-DD.json
 """
 import argparse
 import json
@@ -27,6 +36,15 @@ from daily_scrape import linkedin_id, portal_of  # noqa: E402
 
 HUB_ENV = Path("/opt/personal-hub/.env")
 PORTAL_NAMES = {"linkedin": "LinkedIn", "computrabajo": "Computrabajo"}
+# Que va en cada tanda: ("followed",) | (portal, n de bloque: 0 = 1 a 5, 1 = 6 a 10) | ("bumeran",)
+SLOTS = {
+    1: [("followed",), ("linkedin", 0)],
+    2: [("computrabajo", 0)],
+    3: [("linkedin", 1)],
+    4: [("computrabajo", 1), ("bumeran",)],
+}
+SLOTS[0] = [part for n in (1, 2, 3, 4) for part in SLOTS[n]]
+FOLLOWED_MAX = 10
 
 
 def read_env(path):
@@ -38,40 +56,54 @@ def read_env(path):
     return env
 
 
-def build_messages(report, top, min_score, listed=(), following=frozenset(), followed_min_score=30):
-    """Un mensaje por portal con su top N: [(texto, teclado)]. Antes va uno con
-    los avisos de empresas que sigo, con un umbral mas bajo (no se repiten
-    despues en su portal)."""
-    if report.get("error"):
-        return [("⚠️ La corrida diaria falló en: %s. Detalle en /var/log/job-search/ en el server."
-                 % esc(report["error"]), None)]
-    vetoed = len(report.get("vetoed", []))
+def sections(report, min_score, following, followed_min_score):
+    """(⭐, {portal: rankeados}) de la corrida, sin repetir un aviso en dos lados."""
     ranked_all = report.get("ranked", [])
     mine = [r for r in ranked_all
             if followed.is_followed(r.get("company"), following) and (r.get("score") or 0) >= followed_min_score]
     good = [r for r in ranked_all if (r.get("score") or 0) >= min_score and r not in mine]
-    messages = [portal_message("⭐ empresas que seguís", mine[:top])] if mine else []
-    for portal, name in PORTAL_NAMES.items():
-        ranked = [r for r in good if portal_of(r.get("url")) == portal][:top]
-        if ranked:
-            messages.append(portal_message(name, ranked))
-    if listed:
-        messages.append(portal_message("Bumeran", listed, scored=False))
-    if not messages:
+    return mine, {p: [r for r in good if portal_of(r.get("url")) == p] for p in PORTAL_NAMES}
+
+
+def build_messages(report, slot, per_slot, min_score, listed=(), following=frozenset(), followed_min_score=30):
+    """Mensajes de una tanda: [(texto, teclado)]. Una tanda sin avisos no manda
+    nada, salvo la primera de un dia sin ningun aviso, que lo avisa."""
+    if report.get("error"):
+        return [("⚠️ La corrida diaria falló en: %s. Detalle en /var/log/job-search/ en el server."
+                 % esc(report["error"]), None)] if slot in (0, 1) else []
+    vetoed = len(report.get("vetoed", []))
+    mine, by_portal = sections(report, min_score, following, followed_min_score)
+    messages = []
+    for part in SLOTS[slot]:
+        if part[0] == "followed":
+            if mine:
+                messages.append(portal_message("⭐ empresas que seguís", mine[:FOLLOWED_MAX]))
+        elif part[0] == "bumeran":
+            if listed:
+                messages.append(portal_message("Bumeran", listed, scored=False))
+        else:
+            portal, block = part
+            chunk = by_portal[portal][block * per_slot:(block + 1) * per_slot]
+            if chunk:
+                messages.append(portal_message(PORTAL_NAMES[portal], chunk, start=block * per_slot + 1))
+    nothing_today = not mine and not listed and not any(v[:2 * per_slot] for v in by_portal.values())
+    if not messages and nothing_today and slot in (0, 1):
         return [("🗞 Resumen diario: hoy no hay avisos nuevos que valgan la pena (%d descartados por ubicación/idioma)."
                  % vetoed, None)]
-    if vetoed:
+    if messages and vetoed and slot in (0, 4):
         text, markup = messages[-1]
         messages[-1] = (text + "\n<i>%d descartados por ubicación o idioma.</i>" % vetoed, markup)
     return messages
 
 
-def portal_message(name, ranked, scored=True):
-    lines = ["🗞 <b>Avisos nuevos de hoy · %s</b> (%d)" % (name, len(ranked)), ""]
+def portal_message(name, ranked, scored=True, start=1):
+    end = start + len(ranked) - 1
+    count = "%d a %d" % (start, end) if start > 1 else str(len(ranked))
+    lines = ["🗞 <b>Avisos nuevos de hoy · %s</b> (%s)" % (name, count), ""]
     if not scored:
         lines[1:] = ["<i>Sin puntaje: Bumeran no deja leer la descripción. Filtrados por título.</i>", ""]
     keyboard = []
-    for i, r in enumerate(ranked, 1):
+    for i, r in enumerate(ranked, start):
         flags = []
         if r.get("location_verdict") == "FLAG":
             flags.append("⚠ modalidad")
@@ -114,7 +146,10 @@ def send(env, text, markup):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--top", type=int, default=5)
+    ap.add_argument("--slot", type=int, choices=range(5), default=0, help="tanda (1-4); 0 = todo junto")
+    ap.add_argument("--per-slot", type=int, default=5)
+    ap.add_argument("--report", type=Path, help="ranking guardado (si no, se lee de stdin)")
+    ap.add_argument("--top", type=int, default=10, help="avisos de Bumeran por dia")
     ap.add_argument("--min-score", type=int, default=45)
     ap.add_argument("--followed-min-score", type=int, default=30)
     ap.add_argument("--hub-url", default="http://127.0.0.1:8001")
@@ -123,13 +158,21 @@ def main():
     ap.add_argument("--print", action="store_true", help="mostrar los mensajes en vez de mandarlos")
     args = ap.parse_args()
 
-    report = json.load(sys.stdin)
+    if args.report:
+        if not args.report.exists():
+            print("no hay ranking guardado para hoy (%s): nada que mandar" % args.report)
+            return 0
+        report = json.loads(args.report.read_text(encoding="utf-8"))
+    else:
+        report = json.load(sys.stdin)
     doc, seen = rank_state.load_state(args.state)
+    wants_bumeran = ("bumeran",) in SLOTS[args.slot]
     listed_keys = sorted((k for k, e in seen.items() if e.get("status") == "listed"),
-                         key=lambda k: int(linkedin_id(seen[k]["url"])[3:]), reverse=True)[: args.top]
+                         key=lambda k: int(linkedin_id(seen[k]["url"])[3:]), reverse=True)[: args.top] if wants_bumeran else []
     listed = [seen[k] for k in listed_keys]
     following = followed.followed_keys(args.hub_url) if not report.get("error") else set()
-    messages = build_messages(report, args.top, args.min_score, listed, following, args.followed_min_score)
+    messages = build_messages(report, args.slot, args.per_slot, args.min_score, listed, following,
+                              args.followed_min_score)
     if args.print:
         for text, markup in messages:
             print(text)
