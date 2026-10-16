@@ -114,6 +114,52 @@ def run_codex(prompt, workdir):
     return json.loads(out.read_text(encoding="utf-8"))["results"]
 
 
+def rank_keys(keys, state, batch=5, pause=3, dry_run=False):
+    """Baja cada aviso, lo puntua con Codex y lo escribe con rank_state apply.
+    Devuelve el reporte de apply (ranked/vetoed/expired) mas fetch_errors.
+    Lo usan el ranking diario y la evaluacion a pedido (evaluate_service.py)."""
+    _, seen = rank_state.load_state(state)
+    rubric = RUBRIC.read_text(encoding="utf-8")
+    results, blocks, fetch_errors = [], [], []
+    for i, key in enumerate(keys):
+        if i:
+            time.sleep(pause)
+        try:
+            detail = fetch_detail(seen[key]["url"])
+        except Exception as exc:
+            fetch_errors.append({"key": key, "error": str(exc)})  # queda "new": se reintenta manana
+            continue
+        if detail.get("isActive") is False:
+            results.append({"key": key, "status": "expired"})
+        else:
+            blocks.append((key, posting_block(key, detail)))
+
+    with tempfile.TemporaryDirectory(prefix="daily-rank-") as tmp:
+        for start in range(0, len(blocks), batch):
+            chunk = blocks[start:start + batch]
+            prompt = PROMPT.format(rubric=rubric, postings="\n\n".join(b for _, b in chunk))
+            wanted = {k for k, _ in chunk}
+            scored = [r for r in run_codex(prompt, Path(tmp)) if r.get("key") in wanted]
+            for r in scored:
+                if r.get("language_note") is None:
+                    r.pop("language_note", None)
+            results.extend(scored)
+
+    results_file = Path(tempfile.mkstemp(prefix="daily-rank-", suffix=".json")[1])
+    results_file.write_text(json.dumps(results, ensure_ascii=False), encoding="utf-8")
+    cmd = [sys.executable, str(ROOT / "tools" / "rank_state.py"), "apply", "--results", str(results_file),
+           "--state", str(state)]
+    if dry_run:
+        cmd.append("--dry-run")
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+    results_file.unlink()
+    if proc.returncode != 0:
+        raise RuntimeError("rank_state apply fallo: %s" % (proc.stderr or proc.stdout)[-500:])
+    report = json.loads(proc.stdout)
+    report["fetch_errors"] = fetch_errors
+    return report
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--limit", type=int, default=15)
@@ -158,44 +204,10 @@ def main():
         print(json.dumps({"ranked": [], "vetoed": [], "expired": [], "note": "nada nuevo para rankear"}))
         return 0
 
-    rubric = RUBRIC.read_text(encoding="utf-8")
-    results, blocks, fetch_errors = [], [], []
-    for i, key in enumerate(keys):
-        if i:
-            time.sleep(args.pause)
-        try:
-            detail = fetch_detail(seen[key]["url"])
-        except Exception as exc:
-            fetch_errors.append({"key": key, "error": str(exc)})  # queda "new": se reintenta manana
-            continue
-        if detail.get("isActive") is False:
-            results.append({"key": key, "status": "expired"})
-        else:
-            blocks.append((key, posting_block(key, detail)))
-
-    with tempfile.TemporaryDirectory(prefix="daily-rank-") as tmp:
-        for start in range(0, len(blocks), args.batch):
-            batch = blocks[start:start + args.batch]
-            prompt = PROMPT.format(rubric=rubric, postings="\n\n".join(b for _, b in batch))
-            wanted = {k for k, _ in batch}
-            scored = [r for r in run_codex(prompt, Path(tmp)) if r.get("key") in wanted]
-            for r in scored:
-                if r.get("language_note") is None:
-                    r.pop("language_note", None)
-            results.extend(scored)
-
-    results_file = Path(tempfile.mkstemp(prefix="daily-rank-", suffix=".json")[1])
-    results_file.write_text(json.dumps(results, ensure_ascii=False), encoding="utf-8")
-    cmd = [sys.executable, str(ROOT / "tools" / "rank_state.py"), "apply", "--results", str(results_file),
-           "--state", str(args.state)]
-    if args.dry_run:
-        cmd.append("--dry-run")
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
-    results_file.unlink()
-    if proc.returncode != 0:
-        sys.exit("rank_state apply fallo: %s" % (proc.stderr or proc.stdout)[-500:])
-    report = json.loads(proc.stdout)
-    report["fetch_errors"] = fetch_errors
+    try:
+        report = rank_keys(keys, args.state, args.batch, args.pause, args.dry_run)
+    except RuntimeError as exc:
+        sys.exit(str(exc))
     json.dump(report, sys.stdout, ensure_ascii=False, indent=1)
     print()
     return 0

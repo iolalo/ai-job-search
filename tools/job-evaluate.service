@@ -1,0 +1,18 @@
+# Evaluacion a pedido para el bot de Telegram del Personal Hub.
+# Escucha solo en el gateway de personal-hub-net (no en la LAN).
+# Instalar: cp tools/job-evaluate.service /etc/systemd/system/ && systemctl enable --now job-evaluate
+[Unit]
+Description=AI Job Search - evaluacion de avisos (Codex) para el bot de Telegram
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/ai-job-search
+Environment=PATH=/usr/local/bin:/root/.bun/bin:/usr/bin:/bin
+Environment=HOME=/root
+ExecStart=/usr/bin/python3 tools/evaluate_service.py --host 172.19.0.1 --port 9092
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

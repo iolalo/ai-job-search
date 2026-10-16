@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Scrape diario sin modelo: la parte mecanica de /scrape para correr por cron.
 
-Busca en LinkedIn (CLI linkedin-search) y en Computrabajo (tools/computrabajo.py)
+Busca en LinkedIn (CLI linkedin-search), Computrabajo (tools/computrabajo.py)
+y Bumeran (tools/bumeran.py, solo titulos: queda "listed", no se rankea)
 con las queries de tools/daily_scrape.json, una a la vez con pausa; descarta lo que ya esta en
 seen_jobs.json o en las postulaciones del Personal Hub, clasifica por titulo
 y guarda todo en seen_jobs.json con el mismo esquema que /scrape:
@@ -27,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import bumeran  # noqa: E402
 import computrabajo  # noqa: E402
 import job_key  # noqa: E402
 import rank_state  # noqa: E402
@@ -36,18 +38,24 @@ LINKEDIN_CLI = ROOT / ".agents" / "skills" / "linkedin-search" / "cli" / "src" /
 
 
 def linkedin_id(url):
-    """Id estable del aviso: el numerico de LinkedIn o el hex de Computrabajo
-    (con prefijo, para que no choquen entre portales)."""
+    """Id estable del aviso: el numerico de LinkedIn, o el de Computrabajo /
+    Bumeran con prefijo (ct:, bm:) para que no choquen entre portales."""
     m = re.search(r"currentJobId=(\d{6,})", url or "") or re.search(r"/jobs/view/(?:[^/?#]*-)?(\d{6,})", url or "")
     if m:
         return m.group(1)
-    ct = computrabajo.offer_id(url) if "computrabajo." in (url or "") else None
-    return "ct:" + ct if ct else None
+    if "computrabajo." in (url or ""):
+        ct = computrabajo.offer_id(url)
+        return "ct:" + ct if ct else None
+    bm = bumeran.offer_id(url)
+    return "bm:" + bm if bm else None
 
 
 def portal_of(url):
     """Portal por el dominio del aviso (para agrupar el ranking y el resumen)."""
-    return "computrabajo" if "computrabajo." in (url or "") else "linkedin"
+    for portal in ("computrabajo", "bumeran"):
+        if portal + "." in (url or ""):
+            return portal
+    return "linkedin"
 
 
 def norm(text):
@@ -97,6 +105,11 @@ def search_computrabajo(query, cfg):
             if not r.get("date") or r["date"] >= oldest]
 
 
+def search_bumeran(_query, _cfg):
+    """Un solo pedido: el sitemap trae todos los avisos activos."""
+    return bumeran.listing()
+
+
 def classify(title, cfg):
     t = (title or "").lower()
     if any(re.search(p, t) for p in cfg["title_exclude"]):
@@ -129,6 +142,8 @@ def main():
 
     searches = [("linkedin-search", q, search_linkedin) for q in cfg["linkedin"]]
     searches += [("computrabajo", q, search_computrabajo) for q in cfg.get("computrabajo", {}).get("queries", [])]
+    if cfg.get("bumeran", {}).get("enabled"):
+        searches.append(("bumeran", None, search_bumeran))
     pool, errors = {}, []
     for i, (portal, query, fn) in enumerate(searches):
         if i:
@@ -153,18 +168,22 @@ def main():
             summary["already_seen"] += 1
             continue
         fit = classify(r.get("title"), cfg)
+        if r["portal"] == "bumeran" and fit not in cfg["bumeran"]["fits"]:
+            fit = "low"  # sin descripcion no hay ranking que filtre el ruido: solo titulos claros
+        # Bumeran no se rankea (no hay descripcion): queda "listed" para el resumen.
+        status = "skipped" if fit == "low" else ("listed" if r["portal"] == "bumeran" else "new")
         key = job_key.make_key(r.get("company") or "", r.get("title") or "", r["url"])
         seen[key] = {
             "title": r.get("title"), "company": r.get("company"), "url": r["url"], "location": r.get("location"),
             "first_seen": today, "posted_date": (r.get("date") or "")[:10] or None, "deadline": None,
-            "fit": fit, "status": "new" if fit != "low" else "skipped",
+            "fit": fit, "status": status,
             "portal": r["portal"], "source": "cli",
         }
         seen_pairs.add(pair)
         if fit == "low":
             summary["skipped_low"] += 1
         else:
-            summary["new"].append({"key": key, "fit": fit, "portal": r["portal"], "title": r.get("title"),
+            summary["new"].append({"key": key, "fit": fit, "portal": r["portal"], "status": status, "title": r.get("title"),
                                    "company": r.get("company")})
 
     if not args.dry_run:

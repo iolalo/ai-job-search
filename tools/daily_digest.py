@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Manda por Telegram el resumen del ranking diario (salida de daily_rank.py).
 
-Un mensaje por portal (LinkedIn, Computrabajo) con su top N de avisos
-rankeados hoy (sin vetos, score >= minimo), cada uno con un boton "Me postulé"
+Un mensaje por portal con su top N, cada aviso con un boton "Me postulé"
 (callback "ap:<id>", lo atiende el bot del Personal Hub y registra la
-postulacion) y un boton para abrir el aviso.
+postulacion) y un boton para abrir el aviso:
+- LinkedIn y Computrabajo: rankeados hoy (sin vetos, score >= minimo).
+- Bumeran: sin puntaje (solo hay titulo); los N mas nuevos en estado "listed"
+  de seen_jobs.json, que pasan a "sent" al mandarse.
 
 El token y el chat id se leen del .env del Personal Hub, el mismo que usa el
 bot: no se duplican secretos.
@@ -19,6 +21,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rank_state  # noqa: E402
 from daily_scrape import linkedin_id, portal_of  # noqa: E402
 
 HUB_ENV = Path("/opt/personal-hub/.env")
@@ -34,7 +37,7 @@ def read_env(path):
     return env
 
 
-def build_messages(report, top, min_score):
+def build_messages(report, top, min_score, listed=()):
     """Un mensaje por portal con su top N: [(texto, teclado)]."""
     if report.get("error"):
         return [("⚠️ La corrida diaria falló en: %s. Detalle en /var/log/job-search/ en el server."
@@ -46,6 +49,8 @@ def build_messages(report, top, min_score):
         ranked = [r for r in good if portal_of(r.get("url")) == portal][:top]
         if ranked:
             messages.append(portal_message(name, ranked))
+    if listed:
+        messages.append(portal_message("Bumeran", listed, scored=False))
     if not messages:
         return [("🗞 Resumen diario: hoy no hay avisos nuevos que valgan la pena (%d descartados por ubicación/idioma)."
                  % vetoed, None)]
@@ -55,8 +60,10 @@ def build_messages(report, top, min_score):
     return messages
 
 
-def portal_message(name, ranked):
+def portal_message(name, ranked, scored=True):
     lines = ["🗞 <b>Avisos nuevos de hoy · %s</b> (%d)" % (name, len(ranked)), ""]
+    if not scored:
+        lines[1:] = ["<i>Sin puntaje: Bumeran no deja leer la descripción. Filtrados por título.</i>", ""]
     keyboard = []
     for i, r in enumerate(ranked, 1):
         flags = []
@@ -64,9 +71,12 @@ def portal_message(name, ranked):
             flags.append("⚠ modalidad")
         if r.get("language_gate") == "FLAG":
             flags.append("⚠ inglés")
-        lines.append("<b>%d. %s</b> — %s · <b>%s</b>%s" % (
-            i, esc(r.get("title")), esc(r.get("company")), r.get("score"),
-            ("  " + " ".join(flags)) if flags else ""))
+        if scored:
+            lines.append("<b>%d. %s</b> — %s · <b>%s</b>%s" % (
+                i, esc(r.get("title")), esc(r.get("company")), r.get("score"),
+                ("  " + " ".join(flags)) if flags else ""))
+        else:
+            lines.append("<b>%d.</b> %s" % (i, esc(r.get("title"))))
         if r.get("strengths"):
             lines.append("  + %s" % esc(r["strengths"][0]))
         if r.get("gaps"):
@@ -101,11 +111,16 @@ def main():
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--min-score", type=int, default=45)
     ap.add_argument("--env", type=Path, default=HUB_ENV)
+    ap.add_argument("--state", type=Path, default=rank_state.STATE)
     ap.add_argument("--print", action="store_true", help="mostrar los mensajes en vez de mandarlos")
     args = ap.parse_args()
 
     report = json.load(sys.stdin)
-    messages = build_messages(report, args.top, args.min_score)
+    doc, seen = rank_state.load_state(args.state)
+    listed_keys = sorted((k for k, e in seen.items() if e.get("status") == "listed"),
+                         key=lambda k: int(linkedin_id(seen[k]["url"])[3:]), reverse=True)[: args.top]
+    listed = [seen[k] for k in listed_keys]
+    messages = build_messages(report, args.top, args.min_score, listed)
     if args.print:
         for text, markup in messages:
             print(text)
@@ -113,6 +128,10 @@ def main():
         return 0
     env = read_env(args.env)
     sent = sum(send(env, text, markup) for text, markup in messages)
+    if sent == len(messages) and listed_keys:
+        for k in listed_keys:
+            seen[k]["status"] = "sent"
+        rank_state.save_state(args.state, doc)
     print("enviados %d/%d" % (sent, len(messages)))
     return 0 if sent == len(messages) else 1
 
