@@ -72,7 +72,8 @@ def hub_applications(hub_url):
     ids, pairs, offset = set(), set(), 0
     try:
         while True:
-            url = "%s/api/job-applications?limit=100&offset=%d" % (hub_url.rstrip("/"), offset)
+            # include_archived: las viejas archivadas tambien cuentan como "ya me postule"
+            url = "%s/api/job-applications?limit=100&offset=%d&include_archived=true" % (hub_url.rstrip("/"), offset)
             with urllib.request.urlopen(url, timeout=15) as resp:
                 page = json.loads(resp.read().decode())
             for item in page["items"]:
