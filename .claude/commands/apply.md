@@ -68,11 +68,14 @@ Before proceeding to drafting, inspect the posting URL's hostname to verify prov
 Present the evaluation to the user with:
 
 1. **Source host verification** - installed portal board, official ATS, or ⚠ unverified source host (named plainly)
-2. **Skills match** - which required/preferred skills match vs. gaps
-3. **Experience match** - how work history maps to the role
-4. **Behavioral/culture match** - how behavioral profile fits the role/company culture
-5. **Salary benchmark** - salary index for the company (if available)
-6. **Overall fit score** and recommendation (strong fit / moderate fit / weak fit)
+2. **Skills match** - which required/preferred skills match vs. gaps, with the evidence tier behind each match
+3. **Experience match** - how work history and seniority map to the role
+4. **Sector match** - whether the company's industry is one the candidate has worked in
+5. **Behavioral/culture match** - how behavioral profile fits the role/company culture
+6. **Practical fit** - modality and salary as stated, plus anything the posting does not state
+7. **Salary benchmark** - salary index for the company (if available)
+8. **Network signal** - run `python tools/network_signal.py "<Company Name>"` and report contacts at the company and earlier applications (see `04-job-evaluation.md` → "Network Signal"); if there is a contact, recommend writing to them before applying
+9. **Overall fit score** and recommendation (strong fit / moderate fit / weak fit)
 
 After presenting the evaluation, ask the user:
 > "Should I proceed with drafting the CV and cover letter for this role?"

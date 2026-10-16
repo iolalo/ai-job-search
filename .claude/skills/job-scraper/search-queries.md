@@ -12,11 +12,10 @@ The `site:` query templates in this file are the **WebSearch fallback** — for 
 
 ## Search Sites
 
-Primary (your market's job boards - scaffold one with `/add-portal`):
-- **[YOUR_JOB_BOARD]** - your market's largest general job board
-- **linkedin.com/jobs** - LinkedIn job listings (filter: [YOUR_COUNTRY] / [YOUR_CITY]); also covered by `linkedin-search` CLI
-- **[YOUR_INDUSTRY_JOB_BOARD]** - a niche/industry board for your field (optional)
-- **[YOUR_ADDITIONAL_JOB_BOARD]** - another major board for your market (optional)
+Primary:
+- **linkedin.com/jobs** - LinkedIn job listings (filter: Argentina / Buenos Aires, also Chile / Uruguay for remote); also covered by `linkedin-search` CLI (and the country-agnostic `freehire-search` CLI)
+
+No local job board CLI is configured yet (the framework ships Danish portals - Jobindex, Jobbank, Jobdanmark, Jobnet - which don't apply here). When ready, scaffold an Argentina/LATAM board (e.g. Computrabajo, Bumeran, ZonaJobs) with `/add-portal`.
 
 Secondary (company career pages via Google):
 - Direct Google searches with `site:` filters for known target companies
@@ -27,54 +26,53 @@ Queries are grouped by priority. Write **each category in every language from yo
 
 **Organize by function, not job title.** The same underlying work carries different titles across companies and markets (a "Data Scientist" role at one employer may be posted as "Insights Analyst" or "Data Consultant" at another). Name each priority category after the function it covers, and list several plausible job titles as query variants within that category rather than betting an entire priority tier on one exact title string.
 
-### Priority 1: [YOUR_PRIMARY_ROLE_TYPE]
+### Priority 1: Senior BI Analyst / Power BI Developer / BI Lead
 
-These match your strongest and most desired career direction.
-
-```
-site:[YOUR_JOB_BOARD] "[YOUR_PRIMARY_JOB_TITLE_1]" [YOUR_CITY]
-site:[YOUR_JOB_BOARD] "[YOUR_PRIMARY_JOB_TITLE_2]" [YOUR_CITY]
-site:[YOUR_JOB_BOARD] "[YOUR_KEY_SKILL]" [YOUR_CITY]
-site:linkedin.com/jobs "[YOUR_PRIMARY_JOB_TITLE_1]" [YOUR_COUNTRY]
-```
-
-### Priority 2: [YOUR_DOMAIN_EXPERTISE]
-
-These match your domain expertise.
+These match Alejandro's strongest and most desired career direction.
 
 ```
-site:[YOUR_JOB_BOARD] [YOUR_DOMAIN_KEYWORD_1] [YOUR_CITY] OR [YOUR_REGION]
-site:[YOUR_JOB_BOARD] [YOUR_DOMAIN_KEYWORD_2] [YOUR_COUNTRY]
-site:linkedin.com/jobs [YOUR_DOMAIN_KEYWORD_1] [YOUR_CITY] [YOUR_COUNTRY]
+site:linkedin.com/jobs "Senior BI Analyst" Argentina
+site:linkedin.com/jobs "Power BI Developer" Argentina
+site:linkedin.com/jobs "BI Lead" Argentina
+site:linkedin.com/jobs "Analista BI" OR "Analista de Business Intelligence" Buenos Aires
 ```
 
-### Priority 3: [YOUR_ADJACENT_ROLE_TYPE]
+### Priority 2: Power BI domain expertise
 
-Adjacent roles you could pivot into.
-
-```
-site:[YOUR_JOB_BOARD] "[YOUR_ADJACENT_TITLE_1]" [YOUR_KEY_SKILL] [YOUR_CITY]
-site:[YOUR_JOB_BOARD] "[YOUR_ADJACENT_TITLE_2]" [YOUR_KEY_SKILL] [YOUR_CITY]
-```
-
-### Priority 4: Broader Technical / Consulting
-
-Wider net for general technical roles.
+These match Alejandro's domain expertise (DAX, modelado, gobernanza).
 
 ```
-site:[YOUR_JOB_BOARD] [YOUR_KEY_SKILL] developer [YOUR_CITY]
-site:linkedin.com/jobs "[YOUR_KEY_SKILL] developer" [YOUR_CITY]
-site:[YOUR_JOB_BOARD] "technical consultant" [YOUR_DOMAIN] [YOUR_CITY]
+site:linkedin.com/jobs "Power BI" DAX Argentina
+site:linkedin.com/jobs "Power BI" "Star Schema" OR "modelado semántico" Argentina
+site:linkedin.com/jobs "Power BI" gobernanza Buenos Aires
+site:linkedin.com/jobs "Power BI" remoto Argentina OR Chile OR Uruguay
+```
+
+### Priority 3: Adjacent roles
+
+Adjacent roles Alejandro could pivot into without leaving the Power BI track.
+
+```
+site:linkedin.com/jobs "Data Analyst" "Power BI" Argentina
+site:linkedin.com/jobs "BI Consultant" Power BI Argentina
+```
+
+### Priority 4: Broader Business Intelligence
+
+Wider net for general BI/data roles that still center on Power BI.
+
+```
+site:linkedin.com/jobs "Business Intelligence" Power BI Argentina
+site:linkedin.com/jobs "Business Intelligence" remoto LATAM
 ```
 
 ## Location Filter
 
-When evaluating results, verify the job location is within reasonable commute distance from your home. Define acceptable areas:
-- [YOUR_CITY] and surrounding areas
-- [ACCEPTABLE_AREA_1]
-- [ACCEPTABLE_AREA_2]
-- [BORDERLINE_AREA] (borderline - ~X min by transit)
-- [TOO_FAR_AREA] (too far)
+When evaluating results, apply these tiers:
+- **Ideal**: Buenos Aires (híbrido o remoto)
+- **Acceptable**: Cualquier ciudad de Argentina si la modalidad es remota; Chile o Uruguay si la modalidad es remota
+- **Borderline**: Empresa argentina fuera de Buenos Aires que ofrece solo híbrido (evaluar caso a caso, factibilidad de traslado)
+- **Too far / reject**: Roles 100% presenciales, o cualquier ubicación fuera de Argentina, Chile o Uruguay (deal-breaker confirmado)
 
 ## Language Filter
 

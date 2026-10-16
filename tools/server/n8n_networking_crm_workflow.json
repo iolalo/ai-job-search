@@ -1,0 +1,33 @@
+{
+  "name": "Networking CRM Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [ { "field": "cronExpression", "expression": "0 9 * * *" } ] }
+      },
+      "id": "a1111111-1111-4111-8111-111111111111",
+      "name": "Diario 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [ -120, 0 ]
+    },
+    {
+      "parameters": {
+        "url": "http://172.17.0.1:9091/run",
+        "options": { "timeout": 180000 }
+      },
+      "id": "b2222222-2222-4222-8222-222222222222",
+      "name": "Procesar export y sync Notion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 120, 0 ]
+    }
+  ],
+  "connections": {
+    "Diario 09:00": {
+      "main": [ [ { "node": "Procesar export y sync Notion", "type": "main", "index": 0 } ] ]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}

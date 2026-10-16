@@ -137,11 +137,11 @@ When the role sits outside your home domain, **lead with the domain-transfer arg
 **Create 2-3 profile statement templates for your main role types:**
 
 <!-- SETUP: These are populated based on your background -->
-**For [YOUR_PRIMARY_ROLE_TYPE] roles:**
-> [YOUR_PROFILE_STATEMENT_TEMPLATE_1]
+**For Senior BI Analyst / Power BI Developer roles:**
+> Senior BI Analyst y Power BI Developer con más de 3 años de experiencia end-to-end en arquitectura de modelos semánticos, DAX avanzado y gobernanza en Power BI Service. Propietario del ecosistema Power BI en entornos productivos: transformo datos complejos en soluciones de BI escalables, optimizadas y orientadas a la toma de decisiones de negocio. Referente técnico interno, con experiencia en CI/CD aplicado a Power BI y control de versiones con Git.
 
-**For [YOUR_SECONDARY_ROLE_TYPE] roles:**
-> [YOUR_PROFILE_STATEMENT_TEMPLATE_2]
+**For BI Lead / more senior or governance-focused roles:**
+> Profesional de Business Intelligence con trayectoria como propietario end-to-end de un ecosistema Power BI corporativo: arquitectura de modelos semánticos, gobernanza de datos, administración de Power BI Service (workspaces, roles, gateways, licencias) y referente técnico de la organización. Combino profundidad técnica en DAX y modelado con visión de gobernanza y adopción a nivel de negocio.
 
 Statements labeled *[Used for: <company>_<role>]* were extracted from archived application drafts by `/setup` Path A. They are **phrasing references, never fact sources**: when drafting from one, every factual claim still comes from `01-candidate-profile.md` - a past tailored draft does not vouch for its own accuracy.
 

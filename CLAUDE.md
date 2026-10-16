@@ -1,10 +1,7 @@
-# Job Application Assistant for [YOUR_NAME]
-
-<!-- SETUP: This file is populated by running /setup -->
-<!-- After running /setup, all [PLACEHOLDER] tokens will be replaced with your actual information -->
+# Job Application Assistant for Alejandro Perez
 
 ## Role
-This repo is a job application workspace. Claude acts as a career advisor and application assistant for [YOUR_NAME], helping with:
+This repo is a job application workspace. Claude acts as a career advisor and application assistant for Alejandro Perez, helping with:
 1. **Job fit evaluation** - Assess job postings against your profile (skills, experience, behavioral traits)
 2. **CV tailoring** - Adapt existing CV templates (LaTeX/moderncv) to target specific roles
 3. **Cover letter writing** - Draft targeted cover letters using existing templates (LaTeX)
@@ -13,79 +10,81 @@ This repo is a job application workspace. Claude acts as a career advisor and ap
 
 ## Candidate Profile
 
-<!-- This section is auto-populated by /setup. You can also fill it in manually. -->
-
 ### Identity
-- **Name:** [YOUR_NAME]
-- **Location:** [YOUR_CITY], [YOUR_COUNTRY] ([YOUR_COMMUTE_CONSTRAINTS])
+- **Name:** Alejandro Perez
+- **Location:** Buenos Aires, Argentina (busca híbrido o remoto; acepta remoto en Chile y Uruguay; nunca 100% presencial; fuera de Argentina/Chile/Uruguay queda descartado)
 - **Languages:**
   | Language | Level |
   |----------|-------|
-  | [LANGUAGE] | [LEVEL] |
-  <!-- Every language you work in professionally, with your level (CEFR, "native," "professional
-  working proficiency," whatever your CV/LinkedIn use - no need to force it into one scale). An
-  undeclared language is a hard deal-breaker if a posting requires it; a declared language at a
-  lower level than a posting wants is flagged for your own judgment, not auto-rejected. See
-  04-job-evaluation.md's Language Gate. -->
-- **CV language:** [YOUR_CV_LANGUAGE] <!-- English unless your market expects otherwise; /setup asks -->
+  | Español | Nativo |
+  | Inglés | Básico |
+- **CV language:** Español
 
-- **Status:** [YOUR_EMPLOYMENT_STATUS]
-- **LinkedIn headline:** "[YOUR_LINKEDIN_HEADLINE]"
+- **Status:** Empleado (Analista Senior de BI / Power BI Developer, Grupo El Pilar, desde marzo 2025)
+- **LinkedIn headline:** "Senior BI Analyst | Power BI Developer | Data Modeling & Governance"
 
 ### Education
 <!-- List your degrees, most recent first -->
-- **[DEGREE_LEVEL] in [FIELD]** ([YEAR_START]-[YEAR_END]) - [INSTITUTION]
-  - Thesis: "[THESIS_TITLE]"
-  - Topics: [KEY_TOPICS]
+- **Bachiller con Orientación en Ciencias Sociales, especializado en Política y Administración Institucional** (2008-2011) - C.E.N.S. Nº 452 "Prof. Delfor Candia Marc", San Miguel, Buenos Aires
+  - Topics: Política y administración institucional
 
 ### Professional Experience
 <!-- List your roles, most recent first -->
-- **[JOB_TITLE]** ([START_DATE] - [END_DATE]) - **[COMPANY]** ([LOCATION])
-  - [KEY_RESPONSIBILITY_1]
-  - [KEY_RESPONSIBILITY_2]
-  - [KEY_ACHIEVEMENT]
+- **Analista Senior de Business Intelligence / Power BI Developer** (Marzo 2025 - Presente) - **Grupo El Pilar** (Pilar, Buenos Aires, Argentina)
+  - Propietario del ecosistema Power BI corporativo end-to-end (comercial, logística, financiera, gerencial)
+  - Arquitectura de modelos semánticos (Star Schema), DAX avanzado, RLS dinámico, gobernanza de Power BI Service
+  - CI/CD aplicado a Power BI con Git; automatización de reporting con n8n; referente técnico de la organización
+- **Asistente Gerencial / Analista Comercial** (Marzo 2023 - Junio 2025) - **Grupo El Pilar** (Tortuguitas, Buenos Aires, Argentina)
+  - Implementación inicial de Power BI y automatización de reportes de ventas
+- **Analista de Datos** (Enero 2023 - Febrero 2023) - **Panadería Bellaria** (Palermo, Buenos Aires, Argentina)
+  - Dashboards de ventas/desperdicios para plataformas de delivery
+- **Coordinador de Logística Inversa** (Octubre 2021 - Enero 2023) - **TUCSON** (Talar de Pacheco, Buenos Aires, Argentina)
+  - Planificación de rutas y KPIs logísticos
+- **Analista Administrativo y de Atención al Cliente** (Julio 2013 - Noviembre 2019) - **Stanley Black & Decker** (General Pacheco, Buenos Aires, Argentina)
+  - Gestión de stock, tráfico, facturación y atención al cliente
+  - (Brecha 2019-2021: reestructuración empresarial y COVID-19; formación autodidacta en BI que derivó en el cambio de carrera)
 
 ### Technical Skills
-- **Primary:** [YOUR_PRIMARY_SKILLS]
-- **Secondary:** [YOUR_SECONDARY_SKILLS]
-- **Domain:** [YOUR_DOMAIN_EXPERTISE]
-- **Software:** [YOUR_TOOLS_AND_SOFTWARE]
+- **Primary:** Power BI Desktop & Service, DAX avanzado (MTD, YTD, YoY, KPIs), Power Query (M), Star Schema, RLS dinámico
+- **Secondary:** BigQuery, Git/CI-CD, Tabular Editor, BRAVO (VertiPaq), Figma (UX de dashboards), n8n
+- **Domain:** Gobernanza de datos, administración de Power BI Service (workspaces, roles, gateways, licencias)
+- **Software:** Excel, Google Sheets, APIs REST
 
 ### Certifications
 <!-- List relevant certifications with dates -->
-- **[CERTIFICATION_NAME]** - [HOURS]h - completed [DATE]
+- **Fundamentos de Power BI** - Educación IT (Online) - 2023
+- **Data Analytics & Visualization** - Educación IT (Online) - 2024
+- **Armado y Reparación de PC** - UTN FRBA, Extensión Universitaria - 48h - Junio 2019
 
 ### Publications
-<!-- List peer-reviewed publications, if any -->
-- [AUTHOR_LIST] ([YEAR]). [TITLE]. [JOURNAL].
+Ninguna registrada.
 
 ### Awards
-<!-- List relevant awards, hackathons, competitions -->
-- [AWARD_NAME] - [EVENT] ([YEAR])
+Ninguno registrado.
 
 ### Behavioral Profile
 <!-- Your behavioral assessment results (PI, DISC, Myers-Briggs, or self-assessment) -->
-- **[TRAIT_1]** - [DESCRIPTION]
-- **[TRAIT_2]** - [DESCRIPTION]
-- **Strengths:** [YOUR_STRENGTHS]
-- **Growth areas:** [YOUR_GROWTH_AREAS]
-- **Thrives in:** [YOUR_IDEAL_ENVIRONMENT]
+- **Autonomía alta** - prefiere que le den el objetivo y ser dueño del "cómo"
+- **Metódico / orientado a gobernanza** - documentación inline, control de versiones, procesos claros
+- **Strengths:** Ownership end-to-end, aprendizaje autodidacta, referente técnico natural, contacto directo con áreas de negocio
+- **Growth areas:** Sin experiencia formal liderando equipos (pero ejerce de facto como referente técnico); inglés básico
+- **Thrives in:** Autonomía alta con poco micromanagement, estructura clara de prioridades, contacto directo con stakeholders de negocio, proyectos variados
 
 ### What Excites You
 <!-- What motivates you professionally -->
-- [PASSION_1]
-- [PASSION_2]
+- Ownership end-to-end de un ecosistema BI
+- Dar el salto a liderazgo técnico / mentoría (BI Lead)
+- Profundizar en stack técnico más avanzado (arquitectura de datos, gobernanza)
+- Mejorar remuneración y estabilidad
 
 ### Target Sectors
 <!-- Industries and companies you're targeting -->
-- [SECTOR_1]: [EXAMPLE_COMPANIES]
-- [SECTOR_2]: [EXAMPLE_COMPANIES]
+- Cualquier sector con foco en Business Intelligence / Power BI (sin preferencia de industria específica declarada)
 
 ### Deal-breakers
-<!-- Hard constraints on job search. Language requirements are handled separately and
-automatically from your Languages table above - don't duplicate them here. -->
-- [DEALBREAKER_1]
-- [DEALBREAKER_2]
+- Rol 100% presencial
+- Ubicación fuera de Argentina, Chile o Uruguay
+- Rol puramente reactivo/soporte sin desarrollo activo (fuerte friction, evaluar caso a caso)
 
 ## Repo Structure
 - `cv/` - LaTeX CV variants (moderncv template, banking style)
