@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import bumeran  # noqa: E402
 import computrabajo  # noqa: E402
+import followed  # noqa: E402
 import job_key  # noqa: E402
 import rank_state  # noqa: E402
 
@@ -86,14 +87,31 @@ def hub_applications(hub_url):
 
 
 def search_linkedin(query, cfg):
-    cmd = ["bun", "run", str(LINKEDIN_CLI), "search", "-q", query["query"], "-l", query["location"],
-           "--jobage", str(cfg["jobage_days"]), "--limit", str(cfg["per_query_limit"]), "--format", "json"]
-    if query.get("remote"):
-        cmd += ["--remote", query["remote"]]
-    out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", cwd=ROOT, timeout=120)
-    if out.returncode != 0:
-        raise RuntimeError(out.stderr.strip()[:300] or "exit %d" % out.returncode)
-    return json.loads(out.stdout).get("results", [])
+    jobage = query.get("jobage_days", cfg["jobage_days"])
+    results = []
+    for page in range(1, query.get("pages", 1) + 1):
+        if page > 1:
+            time.sleep(cfg["pause_seconds"])
+        cmd = ["bun", "run", str(LINKEDIN_CLI), "search", "-q", query["query"], "-l", query["location"],
+               "--jobage", str(jobage), "--limit", str(cfg["per_query_limit"]), "--page", str(page),
+               "--format", "json"]
+        if query.get("remote"):
+            cmd += ["--remote", query["remote"]]
+        out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", cwd=ROOT, timeout=120)
+        if out.returncode != 0:
+            raise RuntimeError(out.stderr.strip()[:300] or "exit %d" % out.returncode)
+        found = json.loads(out.stdout).get("results", [])
+        results.extend(found)
+        if len(found) < 10:  # ultima pagina
+            break
+    return results
+
+
+def search_followed_sweep(query, cfg):
+    """Busqueda amplia ("datos", "analytics"...) que solo sirve para encontrar
+    avisos en empresas que sigo: el resto se descarta en main()."""
+    sweep = cfg["followed_sweep"]
+    return search_linkedin(dict(query, jobage_days=sweep["jobage_days"], pages=sweep["pages"]), cfg)
 
 
 def search_computrabajo(query, cfg):
@@ -144,20 +162,26 @@ def main():
     searches += [("computrabajo", q, search_computrabajo) for q in cfg.get("computrabajo", {}).get("queries", [])]
     if cfg.get("bumeran", {}).get("enabled"):
         searches.append(("bumeran", None, search_bumeran))
+    following = followed.followed_keys(args.hub_url)
+    if following:
+        searches += [("linkedin-sweep", q, search_followed_sweep) for q in cfg.get("followed_sweep", {}).get("queries", [])]
     pool, errors = {}, []
     for i, (portal, query, fn) in enumerate(searches):
         if i:
             time.sleep(cfg["pause_seconds"])
         try:
             for r in fn(query, cfg):
-                r["portal"] = portal
+                r["followed"] = followed.is_followed(r.get("company"), following)
+                if portal == "linkedin-sweep" and not r["followed"]:
+                    continue
+                r["portal"] = "linkedin-search" if portal == "linkedin-sweep" else portal
                 pool.setdefault(linkedin_id(r["url"]) or r["url"], r)
         except Exception as exc:
             errors.append({"portal": portal, "query": query, "error": str(exc)})
 
     today = date.today().isoformat()
     summary = {"found": len(pool), "new": [], "skipped_low": 0, "already_seen": 0, "already_applied": 0,
-               "errors": errors}
+               "followed_new": 0, "errors": errors}
     for r in pool.values():
         job_id = linkedin_id(r.get("url")) or r.get("id")
         pair = (norm(r.get("company")), norm(r.get("title")))
@@ -177,8 +201,10 @@ def main():
             "title": r.get("title"), "company": r.get("company"), "url": r["url"], "location": r.get("location"),
             "first_seen": today, "posted_date": (r.get("date") or "")[:10] or None, "deadline": None,
             "fit": fit, "status": status,
-            "portal": r["portal"], "source": "cli",
+            "portal": r["portal"], "source": "cli", "followed": r["followed"],
         }
+        if r["followed"] and fit != "low":
+            summary["followed_new"] += 1
         seen_pairs.add(pair)
         if fit == "low":
             summary["skipped_low"] += 1

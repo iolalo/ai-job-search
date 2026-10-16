@@ -20,6 +20,8 @@ trap 'rm -f "$RANK_OUT"' EXIT
     cat "$RANK_OUT"
     echo "=== $(date '+%F %T') digest"
     python3 tools/daily_digest.py --top 10 < "$RANK_OUT"
+    echo "=== $(date '+%F %T') empresas que sigo -> Hub"
+    python3 tools/push_followed.py || echo "push_followed fallo (exit $?)"
   else
     echo "rank fallo (exit $?)"
     echo '{"error": "ranking"}' | python3 tools/daily_digest.py || true

@@ -21,6 +21,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import followed  # noqa: E402
 import rank_state  # noqa: E402
 from daily_scrape import linkedin_id, portal_of  # noqa: E402
 
@@ -37,14 +38,19 @@ def read_env(path):
     return env
 
 
-def build_messages(report, top, min_score, listed=()):
-    """Un mensaje por portal con su top N: [(texto, teclado)]."""
+def build_messages(report, top, min_score, listed=(), following=frozenset(), followed_min_score=30):
+    """Un mensaje por portal con su top N: [(texto, teclado)]. Antes va uno con
+    los avisos de empresas que sigo, con un umbral mas bajo (no se repiten
+    despues en su portal)."""
     if report.get("error"):
         return [("⚠️ La corrida diaria falló en: %s. Detalle en /var/log/job-search/ en el server."
                  % esc(report["error"]), None)]
     vetoed = len(report.get("vetoed", []))
-    good = [r for r in report.get("ranked", []) if (r.get("score") or 0) >= min_score]
-    messages = []
+    ranked_all = report.get("ranked", [])
+    mine = [r for r in ranked_all
+            if followed.is_followed(r.get("company"), following) and (r.get("score") or 0) >= followed_min_score]
+    good = [r for r in ranked_all if (r.get("score") or 0) >= min_score and r not in mine]
+    messages = [portal_message("⭐ empresas que seguís", mine[:top])] if mine else []
     for portal, name in PORTAL_NAMES.items():
         ranked = [r for r in good if portal_of(r.get("url")) == portal][:top]
         if ranked:
@@ -110,6 +116,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--min-score", type=int, default=45)
+    ap.add_argument("--followed-min-score", type=int, default=30)
+    ap.add_argument("--hub-url", default="http://127.0.0.1:8001")
     ap.add_argument("--env", type=Path, default=HUB_ENV)
     ap.add_argument("--state", type=Path, default=rank_state.STATE)
     ap.add_argument("--print", action="store_true", help="mostrar los mensajes en vez de mandarlos")
@@ -120,7 +128,8 @@ def main():
     listed_keys = sorted((k for k, e in seen.items() if e.get("status") == "listed"),
                          key=lambda k: int(linkedin_id(seen[k]["url"])[3:]), reverse=True)[: args.top]
     listed = [seen[k] for k in listed_keys]
-    messages = build_messages(report, args.top, args.min_score, listed)
+    following = followed.followed_keys(args.hub_url) if not report.get("error") else set()
+    messages = build_messages(report, args.top, args.min_score, listed, following, args.followed_min_score)
     if args.print:
         for text, markup in messages:
             print(text)

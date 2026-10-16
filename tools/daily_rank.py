@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import computrabajo  # noqa: E402
+import followed  # noqa: E402
 import rank_state  # noqa: E402
 from daily_scrape import LINKEDIN_CLI, hub_applications, linkedin_id, norm, portal_of  # noqa: E402
 
@@ -163,6 +164,7 @@ def rank_keys(keys, state, batch=5, pause=3, dry_run=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--limit", type=int, default=15)
+    ap.add_argument("--followed-limit", type=int, default=15, help="cupo aparte para empresas que sigo")
     ap.add_argument("--batch", type=int, default=5)
     ap.add_argument("--pause", type=float, default=3)
     ap.add_argument("--state", type=Path, default=rank_state.STATE)
@@ -178,10 +180,14 @@ def main():
         # El limite es por portal: cada portal tiene su propio top en el resumen.
         pending = sorted((k for k, e in seen.items() if e.get("status") == "new" and e.get("fit") in FIT_ORDER),
                          key=lambda k: (FIT_ORDER[seen[k]["fit"]], k))
-        taken, keys = {}, []
+        # Las de empresas que sigo tienen cupo propio, aparte del de cada portal.
+        following = followed.followed_keys(args.hub_url)
+        mine = [k for k in pending if seen[k].get("followed") or followed.is_followed(seen[k].get("company"), following)]
+        keys = mine[: args.followed_limit]
+        taken = {}
         for k in pending:
             portal = portal_of(seen[k].get("url"))
-            if taken.get(portal, 0) < args.limit:
+            if k not in mine and taken.get(portal, 0) < args.limit:
                 taken[portal] = taken.get(portal, 0) + 1
                 keys.append(k)
     # Entradas guardadas antes de que el scrape cruzara contra el Hub (o
