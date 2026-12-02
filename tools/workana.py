@@ -39,9 +39,15 @@ WEAK_TITLE = [r"dashboard", r"tablero", r"reporte", r"indicadores", r"\bkpi"]
 DATA_CONTEXT = [r"datos", r"\bdata\b", r"excel", r"\bsql\b", r"ventas", r"gesti[oó]n", r"anal[ií]tic", r"m[eé]trica", r"kpi",
                 r"financier"]
 EXCLUDE_PATTERNS = [r"traduc", r"dise[nñ]o gr[aá]fico", r"\blogo\b", r"community manager", r"wordpress",
-                    r"el[eé]ctric", r"motores"]
+                    r"el[eé]ctric", r"motores",
+                    r"\btutor", r"\bclases?\b", r"profesor", r"\bcurso\b"]
 # Con mas skills que esto, "Power BI" suele ser relleno: pide la senal en el titulo.
 MAX_SKILLS_FOR_SKILL_MATCH = 8
+# Ruido que la senal de BI sola no ve: un "dashboard" dentro de una plataforma web, proyectos ya
+# saturados de propuestas (ganarlos es una lotería) y presupuestos que no pagan el trabajo.
+WEB_STACK = [r"\bphp\b", r"\bhtml", r"\bcss\b", r"javascript", r"laravel", r"\breact", r"wordpress", r"mysql", r"\bnode"]
+MAX_BIDS = 40
+MIN_BUDGET_USD = 100  # tope del rango de presupuesto: "Menos de USD 50" y similares quedan afuera
 
 
 def _get(url):
@@ -131,6 +137,36 @@ def is_bi(r):
     return False
 
 
+def budget_upper_usd(budget):
+    """Tope del presupuesto en USD ("USD 50 - 100" -> 100, "Menos de USD 50" -> 50).
+    None si no se puede saber (otra moneda, "Mas de ...", texto libre): ahi no se filtra."""
+    text = (budget or "").lower()
+    if "usd" not in text or re.search(r"m[aá]s de", text):
+        return None
+    nums = [int(n.replace(".", "").replace(",", "")) for n in re.findall(r"\d[\d.,]*", text)]
+    return max(nums) if nums else None
+
+
+def web_dev(r):
+    """Pide desarrollo web y solo cuela por la palabra "dashboard": sin senal fuerte de BI."""
+    title = r["title"].lower()
+    skills = " ".join(r["skills"]).lower()
+    if any(re.search(p, title) or re.search(p, skills) for p in STRONG):
+        return False
+    return sum(1 for p in WEB_STACK if re.search(p, skills)) >= 2
+
+
+def skip_reason(r, max_bids=MAX_BIDS, min_budget=MIN_BUDGET_USD):
+    if web_dev(r):
+        return "desarrollo web"
+    if max_bids and r["bids"] is not None and r["bids"] > max_bids:
+        return "mas de %d propuestas" % max_bids
+    upper = budget_upper_usd(r["budget"])
+    if min_budget and upper is not None and upper < min_budget:
+        return "presupuesto bajo"
+    return None
+
+
 def load_state(path):
     try:
         return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -149,13 +185,19 @@ def run(args):
                 pool.setdefault(r["id"], r)
         except Exception as exc:
             print("workana %r: %s" % (q, exc), file=sys.stderr)
-    fresh = []
+    fresh, dropped = [], {}
     for r in pool.values():
         if r["id"] in seen or not is_bi(r):
             continue
         if r["age_days"] is not None and r["age_days"] > args.max_age:
             continue
+        reason = skip_reason(r, getattr(args, "max_bids", MAX_BIDS), getattr(args, "min_budget", MIN_BUDGET_USD))
+        if reason:
+            dropped[reason] = dropped.get(reason, 0) + 1
+            continue
         fresh.append(r)
+    if dropped:
+        print("descartados por filtro fino: " + ", ".join("%s %d" % (k, v) for k, v in dropped.items()), file=sys.stderr)
     fresh.sort(key=lambda r: (r["age_days"] if r["age_days"] is not None else 99, r["bids"] or 0))
     today = date.today().isoformat()
     if not args.dry_run:
@@ -194,6 +236,8 @@ def main():
     r.add_argument("--queries", nargs="*", default=QUERIES)
     r.add_argument("--pages", type=int, default=2)
     r.add_argument("--max-age", type=int, default=7, help="dias")
+    r.add_argument("--max-bids", type=int, default=MAX_BIDS, help="descarta con mas propuestas que esto (0 = no filtrar)")
+    r.add_argument("--min-budget", type=int, default=MIN_BUDGET_USD, help="descarta si el tope del presupuesto en USD es menor (0 = no filtrar)")
     r.add_argument("--pause", type=float, default=3)
     r.add_argument("--state", type=Path, default=STATE)
     r.add_argument("--dry-run", action="store_true")
