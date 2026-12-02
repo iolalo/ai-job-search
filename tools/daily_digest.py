@@ -10,7 +10,9 @@ Se manda en cuatro tandas a lo largo de la manana (cron; --slot):
 corrida de las 10:00 (--report).
 
 Cada aviso trae un boton "Me postulé" (callback "ap:<id>", lo atiende el bot
-del Personal Hub y registra la postulacion) y otro para abrir el aviso:
+del Personal Hub y registra la postulacion), uno "Rechazar" (callback
+"rj:<id>": el bot lo saca del mensaje, lo guarda en job_rejections y pregunta
+el motivo) y otro para abrir el aviso:
 - LinkedIn y Computrabajo: rankeados hoy (sin vetos, score >= minimo).
 - ⭐: empresas que sigo en LinkedIn, con umbral mas bajo (no se repiten en su portal).
 - Bumeran: sin puntaje (solo hay titulo); los mas nuevos en estado "listed"
@@ -36,13 +38,13 @@ import rank_state  # noqa: E402
 from daily_scrape import linkedin_id, portal_of  # noqa: E402
 
 HUB_ENV = Path("/opt/personal-hub/.env")
-PORTAL_NAMES = {"linkedin": "LinkedIn", "computrabajo": "Computrabajo"}
+PORTAL_NAMES = {"linkedin": "LinkedIn", "computrabajo": "Computrabajo", "indeed": "Indeed"}
 # Que va en cada tanda: ("followed",) | (portal, n de bloque: 0 = 1 a 5, 1 = 6 a 10) | ("bumeran",)
 SLOTS = {
     1: [("followed",), ("linkedin", 0)],
     2: [("computrabajo", 0)],
-    3: [("linkedin", 1)],
-    4: [("computrabajo", 1), ("bumeran",)],
+    3: [("linkedin", 1), ("indeed", 0)],
+    4: [("computrabajo", 1), ("indeed", 1), ("bumeran",)],
 }
 SLOTS[0] = [part for n in (1, 2, 3, 4) for part in SLOTS[n]]
 FOLLOWED_MAX = 10
@@ -131,8 +133,13 @@ def portal_message(name, ranked, scored=True, start=1, contacts_for=None):
         lines.append("")
         row = []
         job_id = linkedin_id(r.get("url"))
+        if job_id and job_id.startswith("in:"):
+            # Indeed: el bot del Hub todavia no registra ni rechaza ids "in:" (ni puede leer la ficha
+            # para registrar la postulacion), asi que solo el link; no se ofrecen botones que no andan.
+            contacts, job_id = [], None
         if job_id:
             row.append({"text": "✅ Me postulé %d" % i, "callback_data": "ap:%s" % job_id})
+            row.append({"text": "❌ Rechazar %d" % i, "callback_data": "rj:%s" % job_id})
         row.append({"text": "🔗 Ver %d" % i, "url": r.get("url")})
         keyboard.append(row)
         extras = []

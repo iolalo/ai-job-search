@@ -19,6 +19,18 @@
     "queries": ["power bi", "business intelligence", "analista bi", "desarrollador bi", "analista de datos"]
   },
   "bumeran": {"enabled": true, "fits": ["high"]},
+  "indeed": {
+    "enabled": true,
+    "days": 3,
+    "limit": 20,
+    "queries": [
+      {"query": "Power BI", "location": "Buenos Aires"},
+      {"query": "Power BI", "location": "remoto"},
+      {"query": "Business Intelligence", "location": "Buenos Aires"},
+      {"query": "Analista BI", "location": "Buenos Aires"},
+      {"query": "Analista de datos", "location": "Buenos Aires"}
+    ]
+  },
   "followed_pages": {
     "weekdays": [0, 3],
     "jobage_days": 7,
@@ -26,6 +38,12 @@
     "max_pages": 5,
     "location": "Argentina",
     "resolve_per_run": 50
+  },
+  "jd_check": {
+    "limit": 20,
+    "pause_seconds": 4,
+    "min_mentions": 2,
+    "keywords": ["power ?bi", "\\bdax\\b", "power query", "modelo(s)? sem[aá]ntico", "semantic model", "tabular editor", "microsoft fabric", "\\brls\\b", "row[- ]level security"]
   },
   "title_high": ["power bi", "powerbi", "business intelligence", "inteligencia de negocio", "\\bbi\\b", "reporting"],
   "title_medium": ["data analyst", "analista de datos", "analytics", "analista de informaci", "indicadores", "kpi", "datos"],

@@ -27,6 +27,8 @@ find "$RANK_DIR" -name 'rank-*.json' -mtime +14 -delete
     python3 tools/daily_digest.py --slot 1 --report "$RANK_OUT"
     echo "=== $(date '+%F %T') empresas que sigo -> Hub"
     python3 tools/push_followed.py || echo "push_followed fallo (exit $?)"
+    echo "=== $(date '+%F %T') avisos -> Hub"
+    python3 tools/push_recommendations.py || echo "push_recommendations fallo (exit $?)"
   else
     echo "rank fallo (exit $?)"
     rm -f "$RANK_OUT.tmp"

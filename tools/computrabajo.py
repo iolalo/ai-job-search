@@ -131,6 +131,21 @@ def detail(url):
                 "description": _text(node.get("description")),
                 "isActive": not (valid and valid < date.today().isoformat()),
             }
+    # Avisos de empresa confidencial: la ficha no trae JobPosting pero si el
+    # h1 y el bloque "Descripción de la oferta" en el HTML.
+    title = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
+    desc = re.search(r"Descripción de la oferta</h2>(.*?)(?:<h2|<div[^>]*div-link=)", page, re.S)
+    if title and desc and _text(desc.group(1)):
+        head = re.search(r"<title>(.*?)</title>", page, re.S)
+        place = _text(head.group(1)).rsplit(" - ", 1) if head else []
+        return {
+            "url": url,
+            "title": _text(title.group(1)),
+            "company": "Confidencial",
+            "location": place[1] if len(place) == 2 else None,
+            "description": _text(desc.group(1)),
+            "isActive": True,
+        }
     raise RuntimeError("la ficha no trae JobPosting (cambio el HTML?): %s" % url)
 
 

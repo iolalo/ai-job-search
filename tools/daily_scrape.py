@@ -9,7 +9,10 @@ seen_jobs.json o en las postulaciones del Personal Hub, clasifica por titulo
 y guarda todo en seen_jobs.json con el mismo esquema que /scrape:
   high/medium -> status "new" (lo toma el ranking), low -> "skipped".
 
-No juzga fit mas alla del titulo: eso es trabajo del ranking.
+No juzga fit mas alla del titulo: eso es trabajo del ranking. Excepcion: de los
+descartados por titulo (sin los de title_exclude ni Bumeran) lee la descripcion
+de hasta jd_check.limit por dia; si menciona el stack (jd_check.keywords) pasa
+a "medium"/"new" con promoted_by "jd" (con jd_check.min_mentions menciones en total). El titulo no siempre dice las tareas.
 
 Uso:
   python3 tools/daily_scrape.py [--hub-url http://127.0.0.1:8001] [--dry-run]
@@ -33,6 +36,7 @@ import bumeran  # noqa: E402
 import company_jobs  # noqa: E402
 import computrabajo  # noqa: E402
 import followed  # noqa: E402
+import indeed  # noqa: E402
 import job_key  # noqa: E402
 import rank_state  # noqa: E402
 
@@ -49,13 +53,16 @@ def linkedin_id(url):
     if "computrabajo." in (url or ""):
         ct = computrabajo.offer_id(url)
         return "ct:" + ct if ct else None
+    if "indeed." in (url or ""):
+        jk = indeed.offer_id(url)
+        return "in:" + jk if jk else None
     bm = bumeran.offer_id(url)
     return "bm:" + bm if bm else None
 
 
 def portal_of(url):
     """Portal por el dominio del aviso (para agrupar el ranking y el resumen)."""
-    for portal in ("computrabajo", "bumeran"):
+    for portal in ("computrabajo", "bumeran", "indeed"):
         if portal + "." in (url or ""):
             return portal
     return "linkedin"
@@ -139,20 +146,67 @@ def search_computrabajo(query, cfg):
             if not r.get("date") or r["date"] >= oldest]
 
 
+def search_indeed(query, cfg):
+    """Una corrida del actor de Apify por busqueda (query = {"query", "location"})."""
+    ic = cfg["indeed"]
+    return indeed.search(query["query"], query.get("location", "Argentina"), ic.get("days", cfg["jobage_days"]),
+                         ic.get("limit", cfg["per_query_limit"]))
+
+
 def search_bumeran(_query, _cfg):
     """Un solo pedido: el sitemap trae todos los avisos activos."""
     return bumeran.listing()
 
 
+def excluded(title, cfg):
+    t = (title or "").lower()
+    return any(re.search(p, t) for p in cfg["title_exclude"])
+
+
 def classify(title, cfg):
     t = (title or "").lower()
-    if any(re.search(p, t) for p in cfg["title_exclude"]):
+    if excluded(title, cfg):
         return "low"
     if any(re.search(p, t) for p in cfg["title_high"]):
         return "high"
     if any(re.search(p, t) for p in cfg["title_medium"]):
         return "medium"
     return "low"
+
+
+def jd_priority(r):
+    """Primero empresas que sigo, despues lo que salio de una busqueda de BI
+    (LinkedIn busca tambien en la descripcion), despues lo mas nuevo."""
+    query = (r.get("query") or "").lower()
+    from_bi_query = "power bi" in query or re.search(r"\bbi\b|business intelligence", query)
+    return (not r.get("followed"), not from_bi_query)
+
+
+def check_descriptions(candidates, cfg):
+    """Avisos descartados por titulo: lee la descripcion de los primeros
+    jd_check.limit y devuelve (key, palabras clave encontradas) de cada uno.
+    Sin modelo: solo busca palabras; el ranking decide despues."""
+    jd = cfg.get("jd_check") or {}
+    if not jd.get("limit") or not candidates:
+        return []
+    from daily_rank import fetch_detail  # import tardio: daily_rank importa este modulo
+    newest = sorted(candidates, key=lambda c: (c[1].get("date") or "")[:10], reverse=True)
+    picked = sorted(newest, key=lambda c: jd_priority(c[1]))[:jd["limit"]]  # sort estable: dentro de cada grupo, lo mas nuevo
+    out = []
+    for i, (key, r) in enumerate(picked):
+        if i:
+            time.sleep(jd.get("pause_seconds", cfg["pause_seconds"]))
+        try:
+            detail = fetch_detail(r["url"])
+        except Exception as exc:
+            print("jd_check %s: %s" % (key, str(exc)[:150]), file=sys.stderr)
+            continue
+        text = (detail.get("description") or "").lower()
+        counts = {k: len(re.findall(k, text)) for k in jd["keywords"]}
+        # una sola mencion suele ser "Excel, Power BI, etc." en un puesto de otra cosa
+        hits = [k for k, n in counts.items() if n] if sum(counts.values()) >= jd.get("min_mentions", 2) else []
+        out.append((key, hits))
+    return out
 
 
 def main():
@@ -180,6 +234,8 @@ def main():
     searches += [("computrabajo", q, search_computrabajo) for q in cfg.get("computrabajo", {}).get("queries", [])]
     if cfg.get("bumeran", {}).get("enabled"):
         searches.append(("bumeran", None, search_bumeran))
+    if cfg.get("indeed", {}).get("enabled"):
+        searches += [("indeed", q, search_indeed) for q in cfg["indeed"]["queries"]]
     companies = followed.followed_companies(args.hub_url)
     following = {c["company_key"] for c in companies}
     fp = cfg.get("followed_pages", {})
@@ -195,13 +251,15 @@ def main():
                 # escriba el nombre distinto que en el export
                 r["followed"] = portal == "linkedin-followed" or followed.is_followed(r.get("company"), following)
                 r["portal"] = "linkedin-search" if portal == "linkedin-followed" else portal
+                r["query"] = (query or {}).get("query") if isinstance(query, dict) else query
                 pool.setdefault(linkedin_id(r["url"]) or r["url"], r)
         except Exception as exc:
             errors.append({"portal": portal, "query": query, "error": str(exc)})
 
     today = date.today().isoformat()
     summary = {"found": len(pool), "new": [], "skipped_low": 0, "already_seen": 0, "already_applied": 0,
-               "followed_new": 0, "errors": errors}
+               "followed_new": 0, "jd_checked": 0, "jd_promoted": [], "errors": errors}
+    jd_candidates = []
     for r in pool.values():
         job_id = linkedin_id(r.get("url")) or r.get("id")
         pair = (norm(r.get("company")), norm(r.get("title")))
@@ -228,9 +286,22 @@ def main():
         seen_pairs.add(pair)
         if fit == "low":
             summary["skipped_low"] += 1
+            if r["portal"] != "bumeran" and not excluded(r.get("title"), cfg):
+                jd_candidates.append((key, r))
         else:
             summary["new"].append({"key": key, "fit": fit, "portal": r["portal"], "status": status, "title": r.get("title"),
                                    "company": r.get("company")})
+
+    for key, hits in check_descriptions(jd_candidates, cfg):
+        summary["jd_checked"] += 1
+        if not hits:
+            continue
+        e = seen[key]
+        e.update({"fit": "medium", "status": "new", "promoted_by": "jd", "jd_keywords": hits})
+        summary["skipped_low"] -= 1
+        if e["followed"]:
+            summary["followed_new"] += 1
+        summary["jd_promoted"].append({"key": key, "title": e["title"], "company": e["company"], "keywords": hits})
 
     if not args.dry_run:
         doc["seen"] = seen

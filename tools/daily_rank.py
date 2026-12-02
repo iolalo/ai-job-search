@@ -25,8 +25,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import computrabajo  # noqa: E402
+import indeed  # noqa: E402
 import followed  # noqa: E402
 import rank_state  # noqa: E402
+import web_job  # noqa: E402
 from daily_scrape import LINKEDIN_CLI, hub_applications, linkedin_id, norm, portal_of  # noqa: E402
 
 RUBRIC = ROOT / "job_scraper" / "rubric.md"
@@ -86,6 +88,10 @@ REGLAS:
 def fetch_detail(url):
     if "computrabajo." in url:
         return computrabajo.detail(url)
+    if "indeed." in url:
+        return indeed.detail(url)  # servido desde el cache que llena el scrape
+    if "linkedin.com" not in url:  # ATS de cada empresa (los que trae freehire)
+        return web_job.detail(url)
     job_id = linkedin_id(url)
     out = subprocess.run(["bun", "run", str(LINKEDIN_CLI), "detail", job_id or url, "--format", "json"],
                          capture_output=True, text=True, encoding="utf-8", cwd=ROOT, timeout=120)
