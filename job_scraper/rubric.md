@@ -20,9 +20,9 @@ Rule 2: if the posting does not state salary, seniority/years, or work modality,
 6 career (20%): goals = grow in Power BI track toward BI Lead, formalize technical leadership, deeper data architecture/governance. 80-100 strongly aligned w/ growth path; 60-79 good but partial; 40-59 decent but doesn't build toward goals; 0-39 dead end/backwards step.
 
 ## location_verdict
-Candidate accepts: Argentina hybrid or remote (lives in Buenos Aires; Greater BA hybrid is fine); Chile or Uruguay ONLY if fully remote. Never 100% on-site. Anything outside AR/CL/UY = FAIL.
-- PASS: AR remote/hybrid within Greater BA; CL/UY fully remote.
-- FAIL: 100% on-site anywhere; Chile/Uruguay role that is hybrid or on-site (requires relocation); location outside AR/CL/UY.
+Candidate accepts: Argentina hybrid or remote (lives in Buenos Aires; Greater BA hybrid is fine). Any OTHER country ONLY if the role is fully remote. Never 100% on-site.
+- PASS: AR remote/hybrid within Greater BA; any other country (CL, UY, US, ES, etc.) when the posting states fully remote.
+- FAIL: 100% on-site anywhere; any role located outside Argentina that is hybrid or on-site (requires relocation); outside Argentina with modality not stated is FLAG, not PASS.
 - FLAG: modality not stated (say so), or heavy travel.
 - FLAG: remote but tied to a far time zone (e.g. "remote within CET", "US hours", "PT/ET hours") — say which.
 - FLAG: the posting only describes the company's teams in general as remote/hybrid but does not state this role's modality.
