@@ -62,8 +62,23 @@ jobs:
             python tools/upstream_triage.py --remote upstream --branch master
           } > report.md
           cat report.md
+          # Always keep a copy on the run page, so the report survives even
+          # when the repo has Issues turned off (forks start with them off).
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check whether Issues are enabled
+        id: issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          enabled=$(gh api "repos/${{ github.repository }}" --jq '.has_issues')
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+          if [ "$enabled" != "true" ]; then
+            echo "::notice title=Issues are off::The report is in this run's summary. Turn on Issues in Settings > General > Features to get the rolling 'Upstream sync watch' issue."
+          fi
 
       - name: Open or update the rolling issue
+        if: steps.issues.outputs.enabled == 'true'
         env:
           # Built-in token is scoped to this repo only, so the digest can never
           # be written outside the fork.
